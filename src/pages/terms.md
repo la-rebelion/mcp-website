@@ -233,10 +233,9 @@ We use cookies or similar technologies only for purposes such as:
 - Reliability
 - Performance
 - High-level usage insights
+- Advertising measurement where you consent
 
-We do not use cookies for behavioral advertising or cross-site profiling.
-
-By using the Services, you agree to our use of cookies and similar technologies as described in the Privacy Policy.
+On mcp.com.ai, you can change analytics and advertising choices using **Cookie settings** in the footer. See the Privacy Policy for details, including HubSpot's always-on tracking code.
 
 ---
 

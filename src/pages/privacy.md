@@ -6,7 +6,7 @@ slug: /privacy
 
 # Privacy Policy
 
-**Last updated:** June 4, 2026
+**Last updated:** December 10, 2026
 
 La Rebelion Labs ("**La Rebelion Labs**," "**we**," "**us**," or "**our**") operates websites, products, software, platforms, communities, documentation, and related services under the La Rebelion Labs umbrella.
 
@@ -199,25 +199,28 @@ If a feature uses a third-party AI model provider, that provider may process dat
 
 ### 3.6 Cookies and Similar Technologies
 
-We may use cookies or similar technologies for:
+#### Cookie settings {#cookie-settings}
 
-- Essential functionality
-- Authentication
-- Security
-- Session management
-- Preferences
-- Reliability
-- Performance
-- High-level usage analytics
+On mcp.com.ai, the cookie banner lets you choose analytics and advertising preferences. You can change them at any time using **Cookie settings** in the footer.
 
-We do not use cookies for:
+| Category | Tools | Default | Purpose |
+| --- | --- | --- | --- |
+| Essential | Hosting, security, and your cookie choice | Always on | Deliver and secure the site and remember your choice. |
+| Analytics | Google Analytics and Google Tag Manager | Consent denied by default | Measure visits and site usage. |
+| Advertising | Reddit Pixel | Off | Measure visits from Reddit advertising. |
+| Forms and email marketing | HubSpot tracking code | Always on | Capture newsletter and contact-form submissions and associate them with visits. |
 
-- Behavioral advertising
-- Cross-site tracking
-- Selling personal data
-- Invasive profiling
+**Your choice.** We store your selections, their timestamp, and the consent version in your browser's local storage (`mcp-consent`), not on our servers. Clearing browser storage or a change to the consent version will show the banner again.
 
-You can manage or disable cookies through your browser settings. Some features may not work correctly without essential cookies.
+**Google.** Google Consent Mode starts with analytics and advertising storage denied. Google tags may still receive limited cookieless signals before consent. If you accept analytics, Google may use cookies and process usage and device information under [Google's Privacy Policy](https://policies.google.com/privacy). Google Tag Manager can also load tags subject to their own configuration.
+
+**Reddit.** If you accept advertising, the Reddit Pixel records page visits. Reddit may use this information to measure or improve advertising and combine it with information it holds about you under [Reddit's Privacy Policy](https://www.reddit.com/policies/privacy-policy). The pixel does not load if you reject advertising.
+
+**HubSpot.** HubSpot's tracking code runs regardless of your banner choice and may set cookies. It captures submitted form information, such as your email address, and may associate it with visits. See [HubSpot's Privacy Policy](https://legal.hubspot.com/privacy-policy). You can unsubscribe from marketing emails.
+
+**Global Privacy Control.** If your browser sends a [Global Privacy Control](https://globalprivacycontrol.org/) signal, advertising remains off even if you accept all. Analytics follows your choice.
+
+Withdrawing consent stops future collection by the affected tags on this site; it does not undo earlier processing. The page reloads when a previously enabled category is disabled. Browser settings can also manage cookies, although disabling essential storage may affect functionality.
 
 ---
 
@@ -236,6 +239,7 @@ We use information to:
 - Debug errors and troubleshoot issues
 - Communicate important updates
 - Improve developer experience
+- Measure website usage and advertising with your consent
 - Maintain documentation and community resources
 - Comply with legal obligations
 - Enforce our Terms, licenses, and commercial agreements
@@ -266,6 +270,7 @@ This may include sharing with:
 - Hosting providers
 - Infrastructure providers
 - Analytics providers
+- Google, Reddit, and HubSpot for the website services described above
 - Payment processors
 - Authentication providers
 - Email or communication providers
@@ -372,6 +377,8 @@ To exercise your rights, contact us using the information below.
 
 We may need to verify your identity before fulfilling a request.
 
+On mcp.com.ai, you can change your analytics and advertising choices using **Cookie settings** in the footer.
+
 ---
 
 ## 12. California Privacy Notice
@@ -380,9 +387,7 @@ If applicable, California residents may have specific rights regarding personal 
 
 La Rebelion Labs does not sell personal data.
 
-La Rebelion Labs does not use personal data for behavioral advertising by default.
-
-If our practices change in a way that requires additional California privacy disclosures, we will update this Policy.
+On mcp.com.ai, Reddit Pixel data collected when you accept advertising may be considered sharing for cross-context behavioral advertising. You can opt out by rejecting advertising in **Cookie settings**; we also honor Global Privacy Control for advertising.
 
 ---
 

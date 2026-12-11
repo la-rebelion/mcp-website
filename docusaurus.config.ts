@@ -1,11 +1,8 @@
 import { themes as prismThemes } from "prism-react-renderer";
 import type { Config } from "@docusaurus/types";
 import type * as Preset from "@docusaurus/preset-classic";
+import { marketingHeadTags } from "./marketing.config";
 
-// Hubspot account id
-const hubspot = {
-  accountId: "21339207",
-};
 const isDevelopment = process.env.NODE_ENV !== "production";
 const billingPublicOrigin =
   process.env.BILLING_PUBLIC_ORIGIN ??
@@ -86,12 +83,6 @@ const config: Config = {
         },
         theme: {
           customCss: "./src/css/custom.css",
-        },
-        gtag: {
-          trackingID: "G-JJJXXEZWK9",
-        },
-        googleTagManager: {
-          containerId: "GTM-W2QSRMJN",
         },
         sitemap: {
           lastmod: "date",
@@ -189,6 +180,7 @@ const config: Config = {
           items: [
             { label: "Privacy", href: "/privacy" },
             { label: "Terms", href: "/terms" },
+            { label: "Cookie settings", href: "/privacy#cookie-settings" },
           ],
         },
       ],
@@ -219,35 +211,17 @@ const config: Config = {
       //... other Algolia params
     },
   } satisfies Preset.ThemeConfig,
-  clientModules: [require.resolve("./src/clientModules/hubspotRoute.ts")],
+  clientModules: [
+    require.resolve("./src/clientModules/hubspotRoute.ts"),
+    require.resolve("./src/marketing/clientModule.ts"),
+  ],
   scripts: [
     {
       src: "https://js.hsforms.net/forms/embed/v2.js",
       async: true,
     },
   ],
-  headTags: [
-    {
-      tagName: "script",
-      attributes: {},
-      innerHTML: `
-        window.dataLayer = window.dataLayer || [];
-        window.gtag = window.gtag || function () {
-          window.dataLayer.push(arguments);
-        };
-      `,
-    },
-    {
-      tagName: "script",
-      attributes: {
-        async: "true",
-        defer: "true",
-        type: "text/javascript",
-        id: "hs-script-loader",
-        src: `//js.hs-scripts.com/${hubspot.accountId}.js`,
-      },
-    },
-  ],
+  headTags: marketingHeadTags(isDevelopment),
   themes: ["@docusaurus/theme-mermaid"],
   markdown: {
     mermaid: true,

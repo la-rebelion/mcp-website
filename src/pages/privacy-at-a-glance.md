@@ -33,8 +33,8 @@ For full legal details, read our [Privacy Policy](/privacy).
 - We **do not train AI models on your data by default**
 - MCP, API, agent, and tool payloads are **ephemeral by default**
 - Self-hosted, local, on-premise, and air-gapped deployments keep control with you
-- We use minimal cookies for functionality, security, performance, and high-level usage insights
-- We do not use cookies for behavioral advertising or cross-site profiling
+- We use cookies for functionality, security, performance, and usage insights
+- On mcp.com.ai, Reddit advertising measurement is optional and HubSpot runs to capture forms
 - You control what systems, APIs, tools, agents, files, and workflows you connect
 - Using the platform means you agree to these practices
 
@@ -109,7 +109,6 @@ Always design with control first.
 - ❌ Inspect MCP payloads without a product reason, configuration, or your consent
 - ❌ Force cloud connectivity for self-hosted or air-gapped deployments when the product supports offline operation
 - ❌ Require invasive tracking for normal use
-- ❌ Use cookies for behavioral advertising or cross-site profiling
 
 ---
 
@@ -125,6 +124,9 @@ We use cookies or similar technologies only for:
 - Reliability
 - Performance
 - High-level usage insights
+- Advertising measurement on mcp.com.ai when you accept advertising
+
+On mcp.com.ai, use **Cookie settings** in the footer to change analytics and advertising choices. HubSpot's tracking code runs regardless of that choice for form capture. See the [Privacy Policy](/privacy) for details.
 
 You can manage or disable cookies through your browser settings.
 
