@@ -1,6 +1,6 @@
 ---
 title: "MCP With No Shadows: Adopting MCP Without Rebuilding Your Stack"
-description: "A series on adopting the Model Context Protocol without creating a second, hidden application behind it — technical debt, shadow implementations, scaling, and OAuth, all solved by treating MCP as an interface to what you already run."
+description: "Adopt MCP without hidden applications or unmanaged servers. Explore API-first architecture, shadow MCP governance, scaling, OAuth, and deterministic workflows."
 authors: [adrian]
 tags: [architecture, api-first, best-practices]
 image: /img/mcp-with-no-shadows/mcp-with-no-shadows.png
@@ -13,7 +13,7 @@ The first path feels faster on day one. It's also how a second, hidden applicati
 
 <!-- truncate -->
 
-This series is about the second path: what actually breaks when MCP adoption goes wrong, and the concrete architecture that avoids it. Four posts, one throughline —
+This series is about the second path: what actually breaks when MCP adoption goes wrong, and the concrete architecture and operating practices that avoid it. One throughline —
 
 > **MCP is a contract, not a server. Your API stays the authority.**
 
@@ -23,6 +23,8 @@ This series is about the second path: what actually breaks when MCP adoption goe
 2. **[MCP Shadow Implementations: Why Duplicated Business Logic Breaks Trust](/mcp-with-no-shadows/mcp-shadow-implementations)** — the specific failure mode: an MCP server that reimplements what your API already does, and quietly drifts from it. What a shadow implementation costs, and how to keep MCP transparent instead.
 3. **[The Hidden Scaling Problem in MCP — And How to Fix It](/mcp-with-no-shadows/scaling-problem-with-mcp-and-how-to-fix-it)** — MCP standardizes discovery and interaction. It doesn't standardize implementation discipline. What breaks once one integration becomes hundreds.
 4. **[3-Legged OAuth2 for MCP Apps](/mcp-with-no-shadows/3-legged-oauth-mcp-apps)** — the authorization-code + PKCE flow that secures MCP apps for clients like ChatGPT and Claude, and how to keep token handling anchored to your existing identity model instead of inventing a second one.
+5. **[From API to MCP with Deterministic Workflows](/mcp-with-no-shadows/api-to-mcp-with-determinisitic-flows)** — connect agent intent to explicit API execution and failure handling without creating workflow shadows.
+6. **[Shadow MCP Servers: How to Find and Prevent MCP Sprawl](/mcp-with-no-shadows/shadow-mcp-servers)** — identify unapproved or forgotten deployments, reconcile inventory with observed usage, and understand how HAPI MCP and runMCP support a governed lifecycle.
 
 ## Who this series is for
 
