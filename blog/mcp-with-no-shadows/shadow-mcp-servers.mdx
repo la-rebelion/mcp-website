@@ -20,13 +20,13 @@ image: /img/mcp-with-no-shadows/mcp-with-no-shadows.png
 
 Sounds like a meme, but it's a real risk in modern AI deployments. I think many of us have seen this meme: a picture of a PC with a sticky note on it, "I'm a server," with a local server running quietly in the background. It represents the kind of shortcuts and temporary solutions that can evolve into shadow MCP servers.
 
+<!-- truncate -->
+
 The demo worked. A developer connected an AI assistant to an internal API, shared the configuration with a teammate, and moved on to the next problem.
 
 Three months later, the server still runs. Its credential still works. Nobody on call knows it exists.
 
 **A shadow MCP server is a Model Context Protocol deployment used without the organization's required approval, inventory, or ongoing supervision.** It can run on a laptop, in a container, or behind a remote URL. The defining problem is missing governance, not where it runs or whether its author meant well.
-
-<!-- truncate -->
 
 This article is part of [MCP With No Shadows](/mcp-with-no-shadows). The earlier [shadow implementations article](/mcp-with-no-shadows/mcp-shadow-implementations) examines duplicated business logic. Here, we examine a different failure: **an integration that can act on your systems while escaping the processes responsible for those systems.**
 
