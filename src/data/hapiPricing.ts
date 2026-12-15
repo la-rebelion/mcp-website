@@ -1,108 +1,139 @@
+/**
+ * Typed view of the shared pricing catalog. `pricing-catalog.json` is a pinned copy
+ * written by `bun run pricing:sync` in hapi-ee; never edit it here.
+ */
+import catalog from "./pricing-catalog.json";
+
 export type CheckoutPlanKey = "starter" | "pro";
 
+export const pricingCatalog = catalog;
+export const LICENSE_LIMITS_URL =
+  "https://github.com/mcp-com-ai/hapimcp/blob/main/LICENSE";
+
 export type SelfServePlan = {
-  id: "free" | CheckoutPlanKey | "pilot";
+  id: string;
   name: string;
-  price?: string;
+  price: string;
   period: string;
   executions: string;
   throughput: string;
   audience: string;
   features: string[];
+  deployment: string;
   checkoutPlan?: CheckoutPlanKey;
+  licenseLimitsUrl?: string;
 };
 
-export const selfServePlans: SelfServePlan[] = [
-  {
-    id: "free",
-    name: "Free",
-    price: "$0",
-    period: "no account required",
-    executions: "36,000 MCP executions / month",
-    throughput: "20 per minute",
-    audience: "Explore HAPI locally or in a low-volume environment.",
-    features: [
-      "npm/Bun packages, native binaries, and Docker",
-      "Community support",
-      "A genuine production-shaped evaluation allowance",
-      "On-prem or fully managed on the cloud",
-    ],
-  },
-  {
-    id: "starter",
-    name: "Starter",
-    price: "$99",
-    period: "per month",
-    executions: "250,000 MCP executions / month",
-    throughput: "120 per minute",
-    audience: "For a first production integration and small engineering teams.",
-    features: [
-      "Commercial production capacity",
-      "Selected production capabilities",
-      "Standard support",
-      "Fully managed on the cloud",
-      "Production plugins (Open Telemetry, OAuth2, Webhooks, and more)",
-    ],
-    checkoutPlan: "starter",
-  },
-  {
-    id: "pro",
-    name: "Pro",
-    price: "$399",
-    period: "per month",
-    executions: "2 million MCP executions / month",
-    throughput: "600 per minute",
-    audience: "For teams making API capabilities part of their product.",
-    features: [
-      "Production capability set",
-      "Priority support",
-      "Capacity for sustained workloads",
-      "Fully managed on the cloud",
-      "Production plugins and Add-ons",
-    ],
-    checkoutPlan: "pro",
-  },
-  {
-    id: "pilot",
-    name: "Pilot Accelerator",
-    price: undefined,
-    period: "one-time engagement",
-    executions: "14-day proof",
-    throughput: "One workflow · one MCP Server",
-    audience: "For teams that want evidence before choosing a production plan.",
-    features: [
-      "Dev/test environment",
-      "Basic governance",
-      "30 days of follow-up support",
-      "A practical adoption recommendation",
-    ],
-  },
-];
+const usd = (amount: number) => `$${amount.toLocaleString("en-US")}`;
+const requests = (count: number) =>
+  count >= 1_000_000 && count % 1_000_000 === 0
+    ? `${count / 1_000_000} million`
+    : count.toLocaleString("en-US");
+
+/** Free (self-managed), runMCP Free, Starter and Pro, in catalog order. */
+export const selfServePlans: SelfServePlan[] = catalog.plans
+  .filter((plan) => plan.price !== undefined)
+  .map((plan) => ({
+    id: plan.id,
+    name: plan.name,
+    price: usd(plan.price!),
+    period:
+      plan.price === 0
+        ? plan.deployment === "self-managed"
+          ? "self-managed, no account"
+          : "one MCP at a time"
+        : "per month on runMCP",
+    executions: `${requests(plan.monthlyRequests!)} requests / month`,
+    throughput: `${plan.perMinute} per minute`,
+    audience: plan.summary,
+    features: plan.features,
+    deployment: plan.deployment,
+    ...(plan.checkout ? { checkoutPlan: plan.id as CheckoutPlanKey } : {}),
+    ...("licenseLimitsUrl" in plan && plan.licenseLimitsUrl
+      ? { licenseLimitsUrl: plan.licenseLimitsUrl }
+      : {}),
+  }));
+
+export const enterprisePlan = catalog.plans.find((plan) => plan.id === "enterprise")!;
+
+export const operationWeights = Object.entries(catalog.operationWeights).map(
+  ([type, { weight, label }]) => ({ type, weight, label }),
+);
+
+export const addOns = catalog.addOns.map((addOn) => ({
+  ...addOn,
+  priceLabel: `${usd(addOn.price)} / month`,
+}));
+
+export const enterpriseBundle = {
+  ...catalog.enterpriseBundle,
+  listPrice: catalog.addOns.reduce((sum, addOn) => sum + addOn.price, 0),
+};
+
+export const services = catalog.services;
+export const overagePerMillion = catalog.requestUnit.overagePerMillion;
+export const hostedOverageBilling = catalog.requestUnit.hostedOverageBilling;
+
+export type RequestEstimate = {
+  requestUnits: number;
+  suggestedPlan: string;
+};
+
+/**
+ * Weighted request units for a month: plain tool calls count 1, A2A operations 2,
+ * Capability Graph operations 3. Shares are percentages of all operations.
+ */
+export function estimateRequests(
+  monthlyOperations: number,
+  a2aSharePercent: number,
+  graphSharePercent: number,
+): RequestEstimate {
+  const operations = Math.max(0, Math.floor(monthlyOperations || 0));
+  const a2a = Math.min(100, Math.max(0, a2aSharePercent || 0));
+  const graph = Math.min(100 - a2a, Math.max(0, graphSharePercent || 0));
+  const weight = (type: string) =>
+    catalog.operationWeights[type as keyof typeof catalog.operationWeights].weight;
+  const tool = 100 - a2a - graph;
+  const requestUnits = Math.ceil(
+    (operations * (tool * weight("tool") + a2a * weight("a2a") + graph * weight("graph"))) / 100,
+  );
+  const fit = catalog.plans.find(
+    (plan) => plan.monthlyRequests !== undefined && plan.deployment !== "self-managed" && plan.monthlyRequests >= requestUnits,
+  );
+  return { requestUnits, suggestedPlan: fit?.name ?? enterprisePlan.name };
+}
+
+const overageAnswer = hostedOverageBilling
+  ? `Usage beyond a plan's allowance on runMCP is billed at ${usd(overagePerMillion)} per million requests.`
+  : "When a plan's allowance is used up, HAPI pauses further billable operations until the next month. Upgrade, or talk to us about Enterprise volume; there are no surprise usage bills.";
 
 export const pricingFaqs = [
   {
-    question: "What is an MCP execution?",
+    question: "What counts as a request?",
     answer:
-      "An MCP execution is a completed tools/call operation. Initialization, discovery, tool listing, health checks, prompts, and resource reads do not consume execution capacity.",
+      "A completed billable operation. A standard tool call counts 1 request, an A2A operation 2, and a Capability Graph operation 3. Initialization, discovery, tool listing, health checks, prompts, and resource reads are free, and routine OAuth authentication is included.",
   },
   {
-    question: "What is an API Unit?",
+    question: "Do you charge per user, agent, MCP server, or tool?",
     answer:
-      "For Enterprise licensing, one API Unit covers one production API or OpenAPI service with up to roughly 50 operations. An API with 51–100 operations uses two Units. Count every production API separately, then add the Units together. This reflects the API estate kept AI-ready, not an arbitrary count of MCP tools.",
+      "No. Paid plans include unlimited users, agents, and MCP servers. You pay for capabilities and requests, so tool design stays an architecture decision, not an invoice decision.",
   },
   {
-    question: "Why not charge by MCP tool?",
+    question: "What does the self-managed Free plan cover?",
     answer:
-      "Tool design is an architecture decision. HAPI should help teams design useful AI capabilities, not reward them for combining or removing tools to lower an invoice.",
+      "Running HAPI yourself at no cost, with engine caps that throttle bursts. Production use is bounded by section 11 (Production and Commercial Use Limitations) of the HAPI LICENSE, for example organizations above 25 employees or more than 10 active agents need a commercial license.",
+  },
+  {
+    question: "How do plugin add-ons work?",
+    answer: `Identity, Interoperability, and Intelligence can be added to any paid plan at list price. Their operations draw from the same request allowance at their weight. The Enterprise Bundle includes all three at ${catalog.enterpriseBundle.discountPercent}% off.`,
   },
   {
     question: "What happens when capacity is reached?",
-    answer:
-      "Self-service plans are designed to prompt an upgrade before capacity becomes a problem. Enterprise agreements use contracted capacity, negotiated bursts, and agreed review terms rather than surprise usage bills.",
+    answer: overageAnswer,
   },
   {
     question: "Can I use HAPI without creating an account?",
     answer:
-      "Yes. Free HAPI is available for experimentation and low-volume use through npm/Bun, native binaries, and Docker. A production conversation starts only when you want more capacity or commercial capabilities.",
+      "Yes. Self-managed Free HAPI runs through npm/Bun, native binaries, and Docker with no account. runMCP Free runs one MCP at a time without operating anything yourself.",
   },
 ];

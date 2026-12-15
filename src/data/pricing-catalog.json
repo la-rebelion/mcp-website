@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "revision": "2026-12-14.1",
+  "currency": "usd",
+  "requestUnit": {
+    "name": "request",
+    "overagePerMillion": 99,
+    "hostedOverageBilling": false,
+    "counted": ["requests"],
+    "unlimited": ["users", "agents", "mcpServers"]
+  },
+  "operationWeights": {
+    "tool": { "weight": 1, "label": "Standard tool call" },
+    "a2a": { "weight": 2, "label": "A2A operation" },
+    "graph": { "weight": 3, "label": "Capability Graph operation" }
+  },
+  "plans": [
+    {
+      "id": "free-self-managed",
+      "licensePlan": "free",
+      "name": "Free",
+      "deployment": "self-managed",
+      "price": 0,
+      "monthlyRequests": 36000,
+      "perMinute": 20,
+      "summary": "Run HAPI yourself. Engine caps throttle bursts; production use is bounded by section 11 of the HAPI LICENSE.",
+      "licenseLimitsUrl": "https://github.com/mcp-com-ai/hapimcp/blob/main/LICENSE",
+      "features": ["npm/Bun packages, native binaries and Docker", "Community support"]
+    },
+    {
+      "id": "free-runmcp",
+      "licensePlan": "free",
+      "name": "runMCP Free",
+      "deployment": "runmcp",
+      "price": 0,
+      "monthlyRequests": 36000,
+      "perMinute": 20,
+      "maxActiveMcps": 1,
+      "summary": "One MCP at a time on runMCP: managed deploys, monitoring and rollback without operating anything.",
+      "features": ["One active MCP", "Managed deployment and monitoring", "Community support"]
+    },
+    {
+      "id": "starter",
+      "licensePlan": "starter",
+      "name": "Starter",
+      "deployment": "runmcp",
+      "price": 99,
+      "monthlyRequests": 250000,
+      "perMinute": 120,
+      "checkout": true,
+      "stripe": { "product": "hapi_starter", "lookupKey": "hapi_starter_monthly" },
+      "summary": "For a first production integration and small engineering teams.",
+      "features": ["Unlimited users, agents and MCP servers", "Managed runMCP hosting", "Standard support"]
+    },
+    {
+      "id": "pro",
+      "licensePlan": "pro",
+      "name": "Pro",
+      "deployment": "runmcp",
+      "price": 399,
+      "monthlyRequests": 5000000,
+      "perMinute": 600,
+      "checkout": true,
+      "stripe": { "product": "hapi_pro", "lookupKey": "hapi_pro_monthly" },
+      "summary": "For teams making API capabilities part of their product.",
+      "features": ["Unlimited users, agents and MCP servers", "Managed runMCP hosting", "Remote MCP and unlimited projects", "Priority support"]
+    },
+    {
+      "id": "enterprise",
+      "licensePlan": "enterprise",
+      "name": "Enterprise",
+      "deployment": "any",
+      "summary": "Contracted request volume, self-managed, air-gapped or hosted, with negotiated bursts.",
+      "features": ["Unlimited users, agents and MCP servers", "Self-managed, air-gapped or hosted", "Committed volume discounts", "Enterprise Bundle available"]
+    }
+  ],
+  "addOns": [
+    {
+      "id": "identity",
+      "name": "HAPI Identity",
+      "plugin": "OAuth2",
+      "feature": "auth.oauth-broker",
+      "price": 199,
+      "stripe": { "product": "hapi_addon_identity", "lookupKey": "hapi_addon_identity_monthly" },
+      "summary": "OAuth2 broker and delegated access. Routine authentication is included in platform capacity."
+    },
+    {
+      "id": "interoperability",
+      "name": "HAPI Interoperability",
+      "plugin": "A2A",
+      "feature": "a2a.agent",
+      "price": 299,
+      "operationType": "a2a",
+      "stripe": { "product": "hapi_addon_interoperability", "lookupKey": "hapi_addon_interoperability_monthly" },
+      "summary": "A2A agent endpoint and Agent Card. A2A operations count 2 requests each."
+    },
+    {
+      "id": "intelligence",
+      "name": "HAPI Intelligence",
+      "plugin": "Capability Graph",
+      "feature": "capability.graph.ai",
+      "price": 399,
+      "operationType": "graph",
+      "stripe": { "product": "hapi_addon_intelligence", "lookupKey": "hapi_addon_intelligence_monthly" },
+      "summary": "AI-assisted Capability Graph classification and planning. Graph operations count 3 requests each."
+    }
+  ],
+  "enterpriseBundle": {
+    "name": "Enterprise Bundle",
+    "addOns": ["identity", "interoperability", "intelligence"],
+    "discountPercent": 25,
+    "price": 673
+  },
+  "services": [
+    { "id": "managed", "group": "Managed Services & Support", "name": "Managed operations", "summary": "Hosting on runMCP, operations, monitoring and upgrades run by our team." },
+    { "id": "support", "group": "Managed Services & Support", "name": "Support tiers and SLAs", "summary": "Response-time commitments and named technical contacts." },
+    { "id": "pilot", "group": "Professional Services", "name": "Pilot Accelerator", "href": "/pilot-accelerator", "summary": "A 14-day proof on one real API and one workflow." },
+    { "id": "build", "group": "Professional Services", "name": "Get My MCP", "href": "/get-my-mcp", "summary": "We build your MCP server for you." },
+    { "id": "onboarding", "group": "Professional Services", "name": "Onboarding and integrations", "summary": "Connect HAPI to your identity, gateways and API estate." },
+    { "id": "training", "group": "Professional Services", "name": "Training and retainer", "summary": "Team enablement and ongoing consulting." }
+  ]
+}

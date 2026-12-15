@@ -49,6 +49,8 @@ test("website source and any built output contain no Stripe secret or Price ID",
     new URL("../src/data/hapiPricing.ts", import.meta.url),
     new URL("../src/pages/pricing.tsx", import.meta.url),
     new URL("../src/pages/account.tsx", import.meta.url),
+    new URL("../src/pages/services.tsx", import.meta.url),
+    new URL("../src/data/pricing-catalog.json", import.meta.url),
   ];
   const contents = await Promise.all(
     sourceFiles.map((file) => Bun.file(file).text()),

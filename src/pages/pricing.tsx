@@ -1,8 +1,19 @@
-import React, { useState, type ReactNode } from "react";
+import React, { useEffect, useState, type ReactNode } from "react";
 import Layout from "@theme/Layout";
 import Head from "@docusaurus/Head";
 import { CheckCircle } from "lucide-react";
-import { selfServePlans, pricingFaqs } from "@site/src/data/hapiPricing";
+import {
+  addOns,
+  enterpriseBundle,
+  estimateRequests,
+  hostedOverageBilling,
+  LICENSE_LIMITS_URL,
+  operationWeights,
+  overagePerMillion,
+  pricingFaqs,
+  selfServePlans,
+  services,
+} from "@site/src/data/hapiPricing";
 import { BOOKING_URL } from "@site/src/lib/booking";
 import { useNativeFormSink } from "@site/src/lib/hubspot";
 import "@site/src/css/pricing.css";
@@ -22,7 +33,7 @@ function PlanCard({ plan }: { plan: (typeof selfServePlans)[number] }) {
     <article className="pricingPlan">
       <header>
         <h3>{plan.name}</h3>
-        {plan.price && <p className="pricingPlanPrice">{plan.price}</p>}
+        <p className="pricingPlanPrice">{plan.price}</p>
         <p className="pricingPlanPeriod">{plan.period}</p>
       </header>
       <p className="pricingPlanCapacity">
@@ -36,7 +47,13 @@ function PlanCard({ plan }: { plan: (typeof selfServePlans)[number] }) {
           <li key={feature}>{feature}</li>
         ))}
       </ul>
-      {plan.id === "free" ? (
+      {plan.licenseLimitsUrl && (
+        <p className="pricingFinePrint">
+          Production use is bounded by{" "}
+          <a href={plan.licenseLimitsUrl}>section 11 of the HAPI LICENSE</a>.
+        </p>
+      )}
+      {plan.deployment === "self-managed" ? (
         <a
           className="button button--lg pricingButtonSecondary"
           href="https://hapi.mcp.com.ai"
@@ -52,85 +69,98 @@ function PlanCard({ plan }: { plan: (typeof selfServePlans)[number] }) {
         </a>
       ) : (
         <a
-          className="button button--lg button--primary"
-          href="/pilot-accelerator"
+          className="button button--lg pricingButtonSecondary"
+          href="https://runmcp.com"
         >
-          Explore the Pilot Accelerator
+          Run one MCP free
         </a>
       )}
     </article>
   );
 }
 
-function ApiUnitEstimator(): ReactNode {
-  const [apiCount, setApiCount] = useState(10);
-  const [averageOperations, setAverageOperations] = useState(100);
-  const safeApiCount = Math.max(0, apiCount || 0);
-  const safeAverageOperations = Math.max(0, averageOperations || 0);
-  const unitsPerApi =
-    safeApiCount === 0 ? 0 : Math.max(1, Math.ceil(safeAverageOperations / 50));
-  const estimatedUnits = safeApiCount * unitsPerApi;
+function RequestEstimator(): ReactNode {
+  const [operations, setOperations] = useState(500_000);
+  const [a2aShare, setA2aShare] = useState(10);
+  const [graphShare, setGraphShare] = useState(10);
+  const estimate = estimateRequests(operations, a2aShare, graphShare);
 
   return (
-    <details className="apiUnitEstimator">
+    <details className="requestEstimator">
       <summary className="button button--lg pricingButtonSecondary">
-        Estimate your API Units
+        Estimate your monthly requests
       </summary>
-      <div className="apiUnitEstimatorBody">
+      <div className="requestEstimatorBody">
         <p>
-          Use production APIs only. This is an indicative estimate; an
-          Enterprise agreement confirms the count from the actual API estate.
+          Count billable operations only. Discovery and protocol traffic are
+          free. This is indicative; Enterprise agreements confirm volume.
         </p>
-        <div className="apiUnitEstimatorFields">
+        <div className="requestEstimatorFields">
           <label>
-            Production APIs
+            Operations per month
             <input
               type="number"
               min="0"
               inputMode="numeric"
-              value={apiCount}
-              onChange={(event) => setApiCount(Number(event.target.value))}
+              value={operations}
+              onChange={(event) => setOperations(Number(event.target.value))}
             />
           </label>
           <label>
-            Average operations per API
+            % through A2A
             <input
               type="number"
               min="0"
+              max="100"
               inputMode="numeric"
-              value={averageOperations}
-              onChange={(event) =>
-                setAverageOperations(Number(event.target.value))
-              }
+              value={a2aShare}
+              onChange={(event) => setA2aShare(Number(event.target.value))}
+            />
+          </label>
+          <label>
+            % Capability Graph
+            <input
+              type="number"
+              min="0"
+              max="100"
+              inputMode="numeric"
+              value={graphShare}
+              onChange={(event) => setGraphShare(Number(event.target.value))}
             />
           </label>
         </div>
-        <output className="apiUnitEstimatorResult" aria-live="polite">
-          <strong>{estimatedUnits.toLocaleString()} estimated API Units</strong>
-          <span>
-            {safeApiCount.toLocaleString()} APIs ×{" "}
-            {unitsPerApi.toLocaleString()} Unit{unitsPerApi === 1 ? "" : "s"}{" "}
-            per API
-          </span>
+        <output className="requestEstimatorResult" aria-live="polite">
+          <strong>{estimate.requestUnits.toLocaleString()} requests / month</strong>
+          <span>Suggested plan: {estimate.suggestedPlan}</span>
         </output>
-        <p className="apiUnitEstimatorRule">
-          One API Unit covers up to 50 operations. For a varied estate, count
-          each API from its own OpenAPI definition instead of relying on an
-          average.
-        </p>
       </div>
     </details>
   );
 }
 
+const interestOptions = [
+  "Starter",
+  "Pro",
+  "Plugin add-ons",
+  "Enterprise",
+  "Enterprise Bundle",
+  ...services.map((service) => service.name),
+];
+
 export default function Pricing(): ReactNode {
   const { submitted: productionConversationReceived, formProps, sink } =
     useNativeFormSink();
+  const [interest, setInterest] = useState("");
+  // Services and add-on links preselect their topic: /pricing?interest=<name>.
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("interest");
+    if (requested && interestOptions.includes(requested)) setInterest(requested);
+  }, []);
 
   return (
     <Layout
       title="HAPI MCP pricing"
-      description="Keep your API estate AI-ready without creating another MCP codebase to own."
+      description="Unlimited users, agents, and MCP servers. Pay for capabilities and weighted requests."
     >
       <Head>
         <script type="application/ld+json">{JSON.stringify(faqJsonLd)}</script>
@@ -163,24 +193,25 @@ export default function Pricing(): ReactNode {
             <div>
               <p className="pricingKicker">The commercial model</p>
               <h2>
-                Pay for capacity when you need it. License the API estate when
-                it matters.
+                Unlimited users. Unlimited agents. Pay for capabilities and
+                requests.
               </h2>
             </div>
             <div className="pricingPaths">
               <article>
-                <h3>Self-service capacity</h3>
+                <h3>Self-managed is free</h3>
                 <p>
-                  For teams proving and operating a focused workload. Simple
-                  monthly execution capacity, no charge for protocol chatter.
+                  Run HAPI yourself at no cost. Engine caps throttle bursts, and
+                  production use is bounded by{" "}
+                  <a href={LICENSE_LIMITS_URL}>section 11 of the HAPI LICENSE</a>.
                 </p>
               </article>
               <article>
-                <h3>Enterprise API estate</h3>
+                <h3>runMCP removes the operations</h3>
                 <p>
-                  For organizations standardizing how many production APIs stay
-                  available to AI. Capacity is contracted; <b>API Units</b>{" "}
-                  guide the conversation.
+                  Paid plans run on runMCP: no manual deployments or
+                  monitoring, unlimited users, agents, and MCP servers, priced by
+                  weighted requests.
                 </p>
               </article>
             </div>
@@ -195,9 +226,9 @@ export default function Pricing(): ReactNode {
                 Start without registration. Choose capacity when you are ready.
               </h2>
               <p>
-                Not sure which production plan is right for you? We have you
-                covered: start with the Pilot Accelerator, a focused 14-day
-                proof before committing to a recurring plan.
+                Not sure which plan is right for you? Start with the{" "}
+                <a href="/pilot-accelerator">Pilot Accelerator</a>, a focused
+                14-day proof before committing to a recurring plan.
               </p>
             </div>
             <div className="pricingPlans">
@@ -205,9 +236,31 @@ export default function Pricing(): ReactNode {
                 <PlanCard key={plan.id} plan={plan} />
               ))}
             </div>
+            <table className="pricingWeights">
+              <caption>Each billable operation counts as weighted requests</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Operation</th>
+                  <th scope="col">Counts as</th>
+                </tr>
+              </thead>
+              <tbody>
+                {operationWeights.map((row) => (
+                  <tr key={row.type}>
+                    <td>{row.label}</td>
+                    <td>
+                      {row.weight} request{row.weight === 1 ? "" : "s"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
             <p className="pricingFinePrint">
-              An execution is an MCP <code>tools/call</code>. Discovery and
-              protocol operations are not billable capacity.
+              Discovery, protocol traffic, and routine OAuth authentication are
+              free.{" "}
+              {hostedOverageBilling
+                ? `Usage beyond an allowance is billed at $${overagePerMillion} per million requests.`
+                : "When an allowance is used up, upgrade or talk to us about Enterprise volume."}
             </p>
           </div>
         </section>
@@ -247,47 +300,106 @@ export default function Pricing(): ReactNode {
           <div className="container pricingEnterpriseInner">
             <div>
               <p className="pricingKicker">Enterprise</p>
-              <h2>Standardize AI access across your API estate.</h2>
+              <h2>Grow with HAPI without paying per seat.</h2>
               <p>
-                Enterprise is not Pro with more executions. It covers estate
-                licensing, contracted execution capacity, private deployment
-                options, and the support needed to keep a growing API surface
-                AI-ready.
+                Enterprise runs self-managed, air-gapped, or hosted, with
+                contracted request volume and negotiated bursts. It grows with
+                five dimensions:
               </p>
-              <p className="pricingApiUnit">
-                <strong>API Unit:</strong> one production API/OpenAPI service,
-                up to 50 operations. A 51–100 operation API uses two Units.
-              </p>
-              <ApiUnitEstimator />
+              <ul className="pricingDimensions pricingRequestModel">
+                <li>
+                  <strong>Platform</strong>The HAPI runtime, enterprise licensing,
+                  and maintenance.
+                </li>
+                <li>
+                  <strong>Capabilities</strong>The plugins you license: Identity,
+                  Interoperability, Intelligence.
+                </li>
+                <li>
+                  <strong>Consumption</strong>Weighted requests from one shared
+                  allowance, with volume discounts.
+                </li>
+                <li>
+                  <strong>Managed services</strong>Hosting, operations, support
+                  tiers, and SLAs.
+                </li>
+                <li>
+                  <strong>Professional services</strong>Onboarding, integrations,
+                  and training, outside the subscription.
+                </li>
+              </ul>
+              <RequestEstimator />
             </div>
             <a
               className="button button--primary button--lg"
               href="#production-conversation"
             >
-              Discuss an Enterprise estate
+              Discuss Enterprise
             </a>
           </div>
         </section>
 
-        <section className="pricingSection pricingPilot">
-          <div className="container pricingPilotInner">
-            <div>
-              <p className="pricingKicker">Zero-Shadow Pilot</p>
-              <h2>Turn one proven workflow into an API-estate decision.</h2>
+        <section className="pricingSection" id="add-ons">
+          <div className="container">
+            <div className="pricingSectionHeading">
+              <p className="pricingKicker">Capability plugins</p>
+              <h2>Add the capabilities you need, on any paid plan.</h2>
               <p>
-                The Thin-Slice Pilot proves a focused workflow. For Enterprise
-                teams, the Zero-Shadow Pilot carries that evidence into an
-                API-estate adoption recommendation, including AI consumption,
-                authorization, deployment, and the lifecycle difference between
-                HAPI and shadow MCP code.
+                Plugins are never bundled into a tier. Their operations draw from
+                the same request allowance at their weight.
               </p>
             </div>
-            <a
-              className="button button--lg pricingButtonSecondary"
-              href="/pilot-accelerator"
-            >
-              Explore the Zero-Shadow Pilot
-            </a>
+            <div className="pricingAddOns">
+              {addOns.map((addOn) => (
+                <article key={addOn.id}>
+                  <h3>{addOn.name}</h3>
+                  <p className="pricingPlanPeriod">{addOn.plugin} plugin</p>
+                  <p className="pricingPlanPrice">{addOn.priceLabel}</p>
+                  <p>{addOn.summary}</p>
+                </article>
+              ))}
+              <article className="pricingBundle">
+                <h3>{enterpriseBundle.name}</h3>
+                <p className="pricingPlanPeriod">All three plugins, Enterprise</p>
+                <p className="pricingPlanPrice">
+                  ${enterpriseBundle.price} / month
+                </p>
+                <p>
+                  {enterpriseBundle.discountPercent}% off the $
+                  {enterpriseBundle.listPrice} list price, with contracted
+                  request volume.
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="pricingSection pricingPilot">
+          <div className="container">
+            <div className="pricingSectionHeading">
+              <p className="pricingKicker">Services</p>
+              <h2>We help you get there, then keep it running.</h2>
+              <p>
+                Managed services, support, SLAs, and professional services are
+                scoped with you.{" "}
+                <a href="/services">See all services</a>.
+              </p>
+            </div>
+            <div className="pricingServices">
+              {services.map((service) => (
+                <article key={service.id}>
+                  <p className="pricingPlanPeriod">{service.group}</p>
+                  <h3>{service.name}</h3>
+                  <p>{service.summary}</p>
+                  <a
+                    className="button button--lg pricingButtonSecondary"
+                    href={service.href ?? `/pricing?interest=${encodeURIComponent(service.name)}#production-conversation`}
+                  >
+                    {service.href ? `Explore ${service.name}` : "Contact us"}
+                  </a>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -297,8 +409,8 @@ export default function Pricing(): ReactNode {
               <p className="pricingKicker">Production capacity conversation</p>
               <h2>Tell us what you are keeping AI-ready.</h2>
               <p>
-                We use this to recommend the right capacity, Pilot Accelerator,
-                or Enterprise approach.
+                We use this to recommend the right plan, add-ons, services, or
+                Enterprise approach.
               </p>
             </div>
             {productionConversationReceived ? (
@@ -340,15 +452,18 @@ export default function Pricing(): ReactNode {
                   </label>
                   <label>
                     What are you considering?
-                    <select name="plan_interest" required defaultValue="">
+                    <select
+                      name="plan_interest"
+                      required
+                      value={interest}
+                      onChange={(event) => setInterest(event.target.value)}
+                    >
                       <option value="" disabled>
                         Select one
                       </option>
-                      <option>Starter</option>
-                      <option>Pro</option>
-                      <option>Pilot Accelerator (Thin-Slice)</option>
-                      <option>Enterprise API estate</option>
-                      <option>Zero-Shadow Pilot</option>
+                      {interestOptions.map((option) => (
+                        <option key={option}>{option}</option>
+                      ))}
                     </select>
                   </label>
                 </div>

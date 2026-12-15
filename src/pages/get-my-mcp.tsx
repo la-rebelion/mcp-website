@@ -558,6 +558,20 @@ export default function GetMyMcp(): ReactNode {
           )}
         </div>
       </section>
+
+      <section className="mcpSection mcpSection--alt">
+        <div className="container" style={{ textAlign: 'center' }}>
+          <h2>Part of our professional services</h2>
+          <p>
+            Get My MCP is how we build integrations for you. Pair it with the{' '}
+            <Link href="/pilot-accelerator">Pilot Accelerator</Link>, managed operations, support
+            and SLAs, or an Enterprise plan.
+          </p>
+          <Link className="button button--lg mcpBtnOutline" href="/services">
+            Explore all services
+          </Link>
+        </div>
+      </section>
       {sink}
     </Layout>
   );
