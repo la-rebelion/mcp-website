@@ -101,3 +101,7 @@
 .pricingServices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
 .pricingServices article { padding: 1.25rem; border: 1px solid var(--pricing-rule); }
 @media (max-width: 720px) { .requestEstimatorFields { grid-template-columns: 1fr; } }
+/* Card buttons stay inside narrow cards: wrap long labels and align buttons at the bottom. */
+.pricingServices article, .pricingAddOns article { display: flex; flex-direction: column; align-items: flex-start; }
+.pricingServices article .button, .pricingAddOns article .button, .pricingPlan .button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.pricingServices article .button { margin-top: auto; }

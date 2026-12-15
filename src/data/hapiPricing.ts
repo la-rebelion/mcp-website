@@ -111,7 +111,7 @@ export const pricingFaqs = [
   {
     question: "What counts as a request?",
     answer:
-      "A completed billable operation. A standard tool call counts 1 request, an A2A operation 2, and a Capability Graph operation 3. Initialization, discovery, tool listing, health checks, prompts, and resource reads are free, and routine OAuth authentication is included.",
+      "A completed billable operation. A standard tool call counts 1 request, an A2A operation 2, an OAuth sign-in or token refresh 2, and a Capability Graph operation 3. Initialization, discovery, tool listing, health checks, prompts, and resource reads are free.",
   },
   {
     question: "Do you charge per user, agent, MCP server, or tool?",

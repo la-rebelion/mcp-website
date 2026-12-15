@@ -70,7 +70,7 @@ function PlanCard({ plan }: { plan: (typeof selfServePlans)[number] }) {
       ) : (
         <a
           className="button button--lg pricingButtonSecondary"
-          href="https://runmcp.com"
+          href="https://run.mcp.com.ai"
         >
           Run one MCP free
         </a>
@@ -256,8 +256,8 @@ export default function Pricing(): ReactNode {
               </tbody>
             </table>
             <p className="pricingFinePrint">
-              Discovery, protocol traffic, and routine OAuth authentication are
-              free.{" "}
+              Discovery and protocol traffic are free; tool calls made with a
+              valid OAuth token count only their own weight.{" "}
               {hostedOverageBilling
                 ? `Usage beyond an allowance is billed at $${overagePerMillion} per million requests.`
                 : "When an allowance is used up, upgrade or talk to us about Enterprise volume."}

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-14.1",
+  "revision": "2026-12-15.1",
   "currency": "usd",
   "requestUnit": {
     "name": "request",
@@ -12,7 +12,8 @@
   "operationWeights": {
     "tool": { "weight": 1, "label": "Standard tool call" },
     "a2a": { "weight": 2, "label": "A2A operation" },
-    "graph": { "weight": 3, "label": "Capability Graph operation" }
+    "graph": { "weight": 3, "label": "Capability Graph operation" },
+    "oauth": { "weight": 2, "label": "OAuth sign-in or token refresh" }
   },
   "plans": [
     {
@@ -82,7 +83,7 @@
       "feature": "auth.oauth-broker",
       "price": 199,
       "stripe": { "product": "hapi_addon_identity", "lookupKey": "hapi_addon_identity_monthly" },
-      "summary": "OAuth2 broker and delegated access. Routine authentication is included in platform capacity."
+      "summary": "OAuth2 broker and delegated access. Each sign-in or token refresh counts 2 requests."
     },
     {
       "id": "interoperability",
