@@ -348,6 +348,11 @@ export default function Pricing(): ReactNode {
                 Plugins are never bundled into a tier. Their operations draw from
                 the same request allowance at their weight.
               </p>
+              <p>
+                Add or remove plugins later in the Billing Portal. Additions
+                apply right away with a prorated charge; removals take effect at
+                the end of your billing period.
+              </p>
             </div>
             <div className="pricingAddOns">
               {addOns.map((addOn) => (

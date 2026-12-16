@@ -97,3 +97,10 @@ test("while self-serve is paused, paid plans and the account page book a call", 
   expect(account).toContain("href={BOOKING_URL}");
   expect(pricing).not.toContain("Start Pro trial");
 });
+
+test("the add-ons section says plugins can be changed later in the Billing Portal", async () => {
+  const pricing = await Bun.file(new URL("../src/pages/pricing.tsx", import.meta.url)).text();
+  expect(pricing).toContain('id="add-ons"');
+  expect(pricing).toMatch(/Add or remove plugins later in the Billing Portal\./);
+  expect(pricing).toMatch(/removals take effect at\s+the end of your billing period/);
+});
