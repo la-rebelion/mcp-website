@@ -1,0 +1,162 @@
+---
+title: "Introducing MCP Governance: An Ops Guide to the Connect Authority"
+description: "How enterprise operations teams introduce governance for MCP servers with the HAPI Connect Authority: what it controls, how it stays available, how to roll it out, and how to explain its value to executives."
+tags: [guide, architecture, connect-authority, zero-trust, platform-engineering, mcp-at-scale]
+keywords: [mcp governance, connect authority, hapi, mcp security, enterprise mcp, oauth for mcp, mcp licensing, platform engineering, runmcp]
+authors: [adrian]
+date: 2026-12-16T00:00:00Z
+image: /img/mcp-connect-authority/introducing-mcp-governance-with-a-connect-authority.png
+---
+
+Your teams are already running MCP servers. Some were deployed by a platform team, some by a developer on a Friday afternoon. The question leadership will soon ask is simple: **who allowed which agent to call which system, and can we turn it off?**
+
+This guide is for the operations and platform teams who have to answer that. It explains what the **HAPI Connect Authority** governs, how it is deployed and kept available, how to introduce it without stopping the teams that already ship, and how to explain its value to a CxO in five minutes.
+
+<!-- truncate -->
+
+## Governance without a gateway
+
+The usual reflex is to put a gateway in front of every MCP server and inspect all traffic. That creates a bottleneck, a large security target, and a single point of failure for every agent in the company. (We explained why in [Beyond MCP Gateways](/mcp-registry-connect-authority/beyond-mcp-gateways).)
+
+The Connect Authority takes the opposite approach. It decides **who may do what**, and the MCP servers enforce that decision themselves, next to the APIs they expose.
+
+| Layer | Responsibility | Carries tool traffic? |
+|---|---|---|
+| **[runMCP console](https://run.mcp.com.ai)** | Operator experience: tenants, roles, deployments, audit | No |
+| **Connect Authority** | Enrollment, OAuth for MCP clients, upstream credentials, entitlements, audit | No |
+| **[HAPI runtimes](https://hapi.mcp.com.ai)** (your MCP servers) | Validate every call, enforce features and capacity, call the upstream API | Yes, directly |
+
+Tool inputs and results never pass through the authority. If it is slow, your agents are not.
+
+## Three separate trust decisions
+
+Governance becomes much easier to reason about once you separate three questions that are often blurred together.
+
+1. **Is this deployment entitled to run these features?**
+   A commercial license, signed by HAPI, lists the features and capacity your organization bought. Every runtime and every authority verifies it offline against a HAPI root key compiled into the software. Nobody can configure a different trust key, so nobody can grant themselves features.
+2. **Is this runtime one of ours?**
+   An operator creates a single-use, expiring **join token**. The runtime generates its own key pair, proves it holds the private key, and is enrolled under your tenant. From then on it authenticates with short-lived, single-use assertions. Its private key never leaves it.
+3. **Is this user or agent allowed to call this tool?**
+   MCP clients use standard OAuth discovery. The authority issues short-lived access tokens bound to one exact MCP resource, and the runtime validates them locally with the authority's published keys.
+
+A tool call runs only when **every** check passes: valid user token, licensed feature, valid license period, remaining capacity, and an available upstream credential.
+
+```mermaid
+sequenceDiagram
+  participant C as MCP client (agent)
+  participant R as Your MCP server (HAPI)
+  participant A as Connect Authority
+  participant U as Upstream API
+  C->>A: OAuth sign-in (standard MCP discovery)
+  A-->>C: Short-lived token for one MCP resource
+  C->>R: tools/call + token
+  R->>R: Validate token, feature, license, capacity
+  opt Upstream credential needed
+    R->>A: Scoped request (enrolled runtime only)
+    A-->>R: Short-lived upstream token
+  end
+  R->>U: Call the API directly
+  U-->>R: Result
+  R-->>C: Result
+```
+
+## What "enrolled" does and does not mean
+
+Ops teams often ask whether the authority acts like an admission controller: "only servers carrying our key can run in the cluster." The precise answer matters.
+
+- **Enrollment controls what a runtime can obtain from the authority**: access to its realm, upstream credentials, entitlement attestations and fleet configuration. An unenrolled server gets none of these.
+- **Clients only trust what the authority vouches for.** An MCP client signs in through the authority and receives a token for one specific resource. A rogue server cannot mint tokens your clients accept, and it cannot obtain your upstream credentials.
+- **It does not stop someone from starting a process.** Network policy, workload identity and your deployment pipeline still decide what runs on your infrastructure. The authority governs access and rights; your platform governs placement. Use both.
+
+## Deployment and availability
+
+![HAPI Authority Architecture](./hapi-authority-architecture.svg)
+
+### One logical authority per installation
+
+Each installation runs its own authority. HAPI operates one for the runMCP cloud, and enterprises that run MCP on-premises operate their own. Installations are independent of each other. An on-premises authority verifies HAPI licenses but can never issue them.
+
+### Simple to operate
+
+The authority needs no cluster manager, no leader election and no consensus layer to run. Its state lives in one durable database, and single-use credentials stay single-use even under concurrent requests.
+
+What that means in practice:
+
+| Where it runs | Availability model |
+|---|---|
+| **Managed** (HAPI-hosted for runMCP, or a dedicated managed deployment) | Runs on a globally distributed serverless platform; no load balancer or replica management. The database is the durable store. |
+| **Self-hosted** (container or VM) | One active instance per installation. Protect it with your usual restart policy, health checks and database backups. |
+
+In the managed option, high availability comes from the platform. Self-hosted, the database is the unit of availability, so plan for fast restart and restore rather than active-active replicas. [Talk to us](https://mcp.com.ai/request-demo) if your environment needs a different topology.
+
+### Designed to tolerate outages
+
+The authority is on the control path, not the data path, so a short outage does not stop tool traffic:
+
+| If this is unavailable | What keeps working | What stops |
+|---|---|---|
+| [runMCP](https://run.mcp.com.ai) console | Every enrolled runtime | Operator screens |
+| Connect Authority | Already-issued user tokens, cached signing keys, cached upstream tokens, still-valid attestations (up to 10 minutes), signed local capacity | New sign-ins, new enrollments, renewals after expiry |
+| Upstream API | Nothing that depends on it; HAPI reports a retryable error | Calls to that API |
+
+Revocation is **bounded, not instant**. The moment you revoke a deployment, the authority refuses it anything new: no control tokens, no attestations, no upstream credentials. What it already holds keeps working until it expires: control tokens within 5 minutes, entitlement attestations within 10. So a revoked server can keep answering calls for up to 10 minutes.
+
+Plan for that window before you need it. For example, if a server is compromised or leaking data, your response plan should cover:
+
+1. **Revoke** the deployment in the console. This starts the clock and blocks every renewal.
+2. **Contain** the server during the window: stop the process, or block its network access. Revocation alone does not stop a process that is already running.
+3. **Revoke upstream access** at the provider if you suspect exposure. An upstream token the server already fetched stays valid for as long as that provider allows, which can be longer than 10 minutes. Long-lived secrets were never on the server: they stay in the authority.
+4. **Confirm** after 10 minutes that the server is refused, and record the timeline from the audit log.
+
+For a planned removal, such as decommissioning a server, revocation alone is enough: the server stops on its own within 10 minutes.
+
+## Rolling it out
+
+Introduce governance in stages. Each one delivers value on its own.
+
+1. **Inventory.** List every MCP server, the upstream system it reaches, and who owns it. You cannot govern what you have not counted.
+2. **Stand up the authority and the console.** Create a tenant for your organization and import your HAPI license. Assign console roles: `viewer` for auditors, `operator` for platform engineers, `tenant-admin` for the few people who change configuration.
+3. **Enroll, don't redeploy.** Generate a join token per deployment and run `hapi admin join` on each server. Servers keep their existing endpoints; they gain an identity, an audit trail and revocation.
+4. **Move user access to OAuth.** Switch servers that use shared API keys or static bearer tokens to the authority's OAuth. Clients discover it automatically. Upstream refresh tokens and client secrets then live only in the authority, encrypted at rest, and never on laptops or in agent configuration.
+5. **Allocate capacity.** If you run several nodes under one contract, split the capacity between them with signed allocations. Each node enforces its share locally, even while disconnected, and reports usage later for visibility.
+6. **Operate.** Review the audit log, rotate realm signing keys on a schedule, and practise revoking a deployment before you need to.
+
+### Day-two checklist
+
+- Back up the authority database and its encryption keyring, and store them separately.
+- Keep the bootstrap admin token in your secrets manager. Day-to-day work goes through the console's scoped roles, not this token.
+- Alert on enrollment failures, repeated 401/403 responses and stale nodes (no report in 90 seconds by default).
+- Rehearse revocation, and confirm it completes within the 5- and 10-minute bounds above.
+- Rotate realm signing keys periodically; the previous key stays published while it retires, so clients are not disrupted.
+
+## Explaining it to a CxO
+
+Executives do not buy token formats. They buy reduced risk, speed and cost control. These are the five messages that land.
+
+1. **"We can answer who did what."** Every enrollment, revocation and administrative action is audited with the actor, the target and the outcome. When the auditor asks which agents can reach the finance system, the answer is a report, not a project.
+2. **"We can turn it off in minutes."** Revoking a deployment takes effect within a guaranteed bound of 5 to 10 minutes, without redeploying anything.
+3. **"Secrets stay put."** Upstream credentials never reach laptops, prompts or agent configuration. Agents get short-lived tokens for one resource, and nothing else.
+4. **"Governance without a bottleneck."** There is no central proxy for traffic to pass through, so there is no new latency, no new choke point, and no single box whose failure stops every agent.
+5. **"Costs are predictable."** Capacity is signed into the license and split across nodes up front, so usage cannot silently run past what was bought, even on servers that lose connectivity.
+
+A one-line pitch for your executive team: **the Connect Authority lets every team ship MCP servers while the organization keeps the keys, the audit trail and the off switch.**
+
+## Questions ops teams ask
+
+**Do we need Kubernetes?**
+No. The authority runs as a managed service or as a single self-hosted service. Your MCP servers run wherever they run today.
+
+**Does the authority see our data?**
+No. It never proxies tool calls. It does hold the encrypted upstream grants and realm signing keys, so treat it as a sensitive system, back it up and restrict its admin access.
+
+**What happens if HAPI is unreachable?**
+Licenses are verified offline. An on-premises authority does not call HAPI to validate them, and your runtimes keep working within their signed rights.
+
+**Can we start small?**
+Yes. Enroll one team's servers first, keep the others unchanged, and expand once the audit trail and revocation drill have proven themselves.
+
+## Next steps
+
+- Read the architecture behind this guide: [The MCP Connect Authority](/mcp-registry-connect-authority).
+- Deploy your first server: [How to Deploy MCP Servers](/university/deploy-mcp-server-in-seconds).
+- Talk to us about an enterprise rollout from the [pricing page](/pricing).

@@ -1,7 +1,7 @@
 ---
 title: "MCP Connect Authority Spec (Registry-powered, Streamable HTTP)"
 description: "A connect authority API and Connect Descriptor format to enable governed direct connections from MCP clients to HAPI MCP Servers without a proxy gateway."
-image: /img/mcp-connect-authority/mcp-connect-authority-specs.png
+image: /img/mcp-connect-authority/mcp-connect-authority-specs-v2.png
 tags: [mcp, architecture, connect-authority]
 keywords: [mcp,connect authority,registry,hapi,streamable http,jwt]
 draft: true

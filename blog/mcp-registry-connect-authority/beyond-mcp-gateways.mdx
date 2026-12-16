@@ -3,12 +3,16 @@ title: "MCP Registry vs Gateway: Why Connect Authority Wins"
 description: "Explore the differences between MCP Registries and Gateways, and understand why a Connect Authority is the superior choice for enabling secure, scalable MCP connections without a gateway."
 tags: [architecture, connect-authority]
 keywords: [mcp,registry,gateway,connect authority,hapi,architecture,mcp-registry]
-image: /img/mcp-connect-authority/mcp-beyond-gateway.png
+image: /img/mcp-connect-authority/mcp-beyond-gateway-v2.png
 ---
 
-The [MCP Registry](https://registry.modelcontextprotocol.io) is designed as a centralized catalog and metadata service for MCP (Model Context Protocol) components. It provides discovery, verification, and governance capabilities for MCP clients and servers. The *HAPI MCP Registry* does not proxy traffic; instead, it acts as a **mcp connection authority**, issuing short-lived **mcp connect descriptor** tokens that authorize clients to connect directly to MCP Servers.
+The [MCP Registry](https://registry.modelcontextprotocol.io) is designed as a centralized catalog and metadata service for MCP (Model Context Protocol) components. It provides discovery, verification, and governance capabilities for MCP clients and servers. Neither a registry nor HAPI's governance layer proxies traffic. Instead, a **Connect Authority** works beside the Registry: it issues short-lived, standard MCP OAuth tokens that authorize clients to connect directly to MCP Servers.
 
 <!-- truncate -->
+
+:::info Updated December 2026
+The first version of this article proposed a custom **Connect Descriptor** that clients would request from the Registry before connecting. The HAPI implementation reached the same goals with **standard MCP OAuth**: the Connect Authority is the OAuth issuer for each MCP server, so any compliant client works unchanged, and the Registry stays a pure catalog. The sections below describe the model as it ships. A custom descriptor may return later as an optional policy layer, never as a replacement for user authorization.
+:::
 
 ### The Architectural Dilemma: MCP Registry vs Gateway
 
@@ -45,7 +49,7 @@ The answer is **yes** — *if we're precise about what a gateway actually is*.
 
 ### Why not proxy MCP traffic?
 
-Proxying MCP traffic creates a central data-plane that inspects or routes every session. That introduces latency, inspection risks, and operational complexity. A better approach for many deployments is to avoid proxying and rely on **mcp connect descriptor** issuance and server-side validation. This keeps the control plane (the Registry) strictly separate from the data plane.
+Proxying MCP traffic creates a central data-plane that inspects or routes every session. That introduces latency, inspection risks, and operational complexity. A better approach for many deployments is to avoid proxying and rely on short-lived access tokens issued by a Connect Authority and validated by each server. This keeps the control plane (the Registry and the Authority) strictly separate from the data plane.
 
 ## Control-Plane vs Data-Plane in MCP
 
@@ -86,11 +90,11 @@ The short answer is: often, no.
 If your requirements involve centralized deep packet inspection (DPI), inline payload transformation, or legacy protocol translation, a gateway is necessary. However, for **secure mcp server discovery**, runtime governance, and revocation, a **Connect Authority** is more efficient.
 
 **Connect Authority vs Gateway**:
-A gateway intercepts and mediates data-plane traffic, introducing latency and a single point of failure. A Connect Authority mediates *permissions* and *discovery* in the control plane. By issuing **mcp connect descriptor** artifacts, it enables **mcp connection governance** without the heavy lift of inline proxying.
+A gateway intercepts and mediates data-plane traffic, introducing latency and a single point of failure. A Connect Authority mediates *permissions* and *discovery* in the control plane. By issuing short-lived, resource-bound access tokens through standard MCP OAuth, it enables **mcp connection governance** without the heavy lift of inline proxying.
 
 So the real architectural question becomes:
 
-> **Can we give the MCP Registry "gateway power" without making it a gateway?**
+> **Can we get "gateway power" for the MCP ecosystem without building a gateway?**
 
 Yes — if we redefine what "gateway" means.
 
@@ -108,112 +112,75 @@ What you actually want is **connect-time authority**, not a data-plane choke poi
 
 In this model:
 
-* The Registry governs **who may connect**
-* The server enforces **what happens after**
-* The client performs **one extra, intentional step**
+* The Registry tells clients **what exists and who owns it**
+* The Connect Authority governs **who may connect, and with what rights**
+* The server enforces **what happens after**, on every call
 
-This is where the MCP Registry becomes something more subtle — and more powerful.
-
----
-
-## The Registry as a connection resolver
-
-Instead of proxying traffic, the Registry transforms into a **Connect Authority**. It becomes a control-plane gateway that facilitates **secure MCP server discovery**.
-
-Clients query the Registry to find verified servers ("discovery"). But before they can connect, they must request permission. This turns the Registry into a policy engine that answers one critical question:
-
-> *"Are you allowed to connect to this server right now?"*
-
-If yes → it issues a signed proof (descriptor).
-If no → the connection never starts.
-
-This approach is comparable to **DNS + app store metadata**—but with enforcement capabilities.
+This is where the control plane becomes something more subtle — and more powerful.
 
 ---
 
-## The Connect Descriptor (the "boarding pass")
+## Registry and Authority: two control-plane roles
 
-![Boarding Pass](/img/mcp-connect-authority/mcp-beyond-gateway.png)
+Clients query the Registry to find verified servers ("discovery"): their endpoints, owners and trust metadata. The Registry stays a catalog. It holds no secrets and carries no traffic.
 
-This is the missing primitive.
+Permission comes from a separate service, the **Connect Authority**. It answers one critical question:
 
-A **Connect Descriptor** is a:
+> *"Is this user, through this client, allowed to use this server right now?"*
+
+If yes → it issues a short-lived access token for that exact server.
+If no → the client never gets a token the server will accept.
+
+This approach is comparable to **DNS + app store metadata + an identity provider**, each with its own job.
+
+---
+
+## The access token (the "boarding pass")
+
+![Boarding Pass](/img/mcp-connect-authority/mcp-beyond-gateway-v2.png)
+
+The boarding pass turned out not to need a new primitive. MCP already defines one: an **OAuth access token**, discovered through the server's protected-resource metadata.
+
+In the HAPI model the token is:
 
 * short-lived
-* signed
-* connect-time token
-* issued by the Registry
-* consumed by the client
-* validated by the server
+* signed by the Connect Authority (one signing key set per realm)
+* bound to **one exact MCP resource**, so it is useless anywhere else
+* obtained by the client through standard MCP OAuth (registration, authorization code with PKCE)
+* validated **locally** by the server, using the Authority's published keys
 
-It contains:
+### Think: *boarding pass for one flight*
 
-* the **actual server endpoint**
-* the **transport** (streamable HTTP only)
-* the **server identity**
-* an **expiration window**
+* It identifies the user and client that were authorized
+* It only works for the server it was issued for
+* It expires quickly, so revocation takes effect on its own
 
-### Think: *boarding pass*, not *passport*
-
-* It doesn't identify the user
-* It doesn't authorize tool usage
-* It doesn't replace authentication
-
-It simply says:
-
-> *"You are allowed to attempt a connection to this server right now."*
-
-That's it.
-
-And that's enough.
+Unlike the descriptor we first sketched, it is not an extra hop in front of authentication: it *is* the authentication, and every MCP client that follows the specification already knows how to get one.
 
 ---
 
-## Why this extra client step matters (and why it's intentional)
+## Why there is no extra client step
 
-Yes — this introduces an extra step for clients.
-
-And that's the entire point.
-
-### Old model (direct connect)
-
-```
-Client → Server URL → Tools
-```
-
-* Fast
-* Simple
-* Ungoverned
-* Irrevocable
-* No verification boundary
-
-But we already know the risks of this model:
-
-* unverifiable endpoints
-* unmoderatable servers
-
-**If security and governance matter, this model falls short.**
-
-### New model (governed connect)
+The first version of this design added a step to every connection:
 
 ```
 Client → Registry → Descriptor → Server URL → Tools
 ```
 
-That one hop unlocks:
+The shipped model keeps the governance and drops the extra step:
 
-* runtime-effective moderation
+```
+Client → Server URL → (OAuth sign-in with the Authority, once) → Tools
+```
+
+That still gives you:
+
 * revocation without proxies
-* endpoint integrity
-* server identity pinning
-* version & transport guarantees
+* a verified identity for every caller
+* server identity pinning (tokens are bound to one resource)
+* audit of who was granted what
 
-Clients that skip this step *can still connect* — but they explicitly opt out of governance.
-
-This mirrors OAuth perfectly:
-
-* You can skip OAuth
-* You just lose its guarantees
+And it costs clients nothing: there is no custom header, no new SDK and no per-connection round trip to the Registry. Clients that cannot complete the sign-in simply do not get in, instead of quietly opting out of governance.
 
 ---
 
@@ -242,7 +209,7 @@ That's where **[HAPI MCP](https://hapi.mcp.com.ai) Servers** come in.
 
 The Registry doesn't enforce runtime security directly—and that is a feature, not a bug.
 
-This aligns perfectly with a **Zero Trust MCP architecture**. In a Zero Trust model, we never trust an endpoint based solely on network location. Instead, we require a valid, short-lived **mcp connect descriptor**.
+This aligns perfectly with a **Zero Trust MCP architecture**. In a Zero Trust model, we never trust an endpoint based solely on network location. Instead, we require a valid, short-lived access token issued for that exact server, and the server itself must be enrolled with the Authority.
 
 Because **HAPI MCP Servers** act as the data-plane enforcement points, they handle:
 
@@ -252,7 +219,9 @@ Because **HAPI MCP Servers** act as the data-plane enforcement points, they hand
 * observability
 * token mediation / exchange
 
-This lets us distribute enforcement *to the edge*. The Registry decides **if a connection may exist**, while the HAPI server decides **what happens inside that connection**.
+Each HAPI server also checks, on every call, that the feature is licensed, that the license is still valid, and that its signed capacity has room. Upstream credentials stay encrypted in the Authority; an enrolled server fetches a short-lived one only when a tool needs it.
+
+This lets us distribute enforcement *to the edge*. The Authority decides **who may connect**, while the HAPI server decides **what happens inside that connection**.
 
 No proxy needed.
 
@@ -264,33 +233,30 @@ No proxy needed.
 
 Here's the critical trick:
 
-### Stop issuing descriptors.
+### Stop issuing tokens.
 
 That's it.
 
-If a server is revoked or moderated out:
+If a server, client or user is revoked:
 
-* the Registry refuses to issue new Connect Descriptors
-* well-behaved clients cannot connect
-* no traffic flows
+* the Connect Authority refuses to issue new tokens for it
+* a revoked server can no longer obtain control tokens, attestations or upstream credentials
+* no traffic flows through anything new
 * no proxy is involved
 
-Want stronger enforcement?
+### Short lifetimes (bounded cut-off)
 
-### Descriptor refresh (hard cutoff)
+Credentials are short-lived by design:
 
-Descriptors are short-lived (configurable TTL, e.g. 30-120s).
+* server control tokens last at most **5 minutes**
+* feature attestations last at most **10 minutes**, and never past the license expiry
+* every enrollment, revocation and admin action is audited
 
-HAPI can require clients to:
+So moderation has a **predictable runtime cut-off**:
 
-* refresh the descriptor periodically
-* fail the session if refresh fails
-
-Now moderation becomes **hard runtime shutoff**:
-
-* revoke server
-* no new descriptors
-* active sessions expire naturally
+* revoke
+* no new tokens
+* anything already issued expires within those bounds
 
 Still no gateway.
 
@@ -302,7 +268,7 @@ This is what we *intentionally* don't do:
 
 * No central proxy
 * No data-plane bottleneck
-* No secrets stored in the Registry
+* No secrets stored in the Registry (upstream secrets live encrypted in the Authority)
 * No traffic inspection
 * No latency tax
 * No single point of failure
@@ -322,65 +288,60 @@ The Registry stays:
 
 ```mermaid
 sequenceDiagram
-  title Registry-Powered Connect Authority (Streamable HTTP + HAPI Enforcement)
+  title Connect Authority (Streamable HTTP + HAPI Enforcement)
 
-  participant Client as "MCP Client<br/>(chatMCP)"
-  participant Registry as "MCP Registry<br/>(Connect Authority)"
+  participant Client as "MCP Client"
+  participant Registry as "MCP Registry<br/>(catalog)"
   participant HAPI as "HAPI MCP Server<br/>(Streamable HTTP)"
-  participant IdP as "IdP<br/>(OIDC / mTLS / OAuth)"
+  participant Authority as "Connect Authority<br/>(OAuth issuer)"
+  participant API as "Upstream API"
 
   %% Discovery
-  Client->>Registry: GET /v1/servers?query=payments
-  Registry-->>Client: Server metadata<br/>(id, version, endpoint, verified, jwks_uri)
+  Client->>Registry: Search servers (e.g. payments)
+  Registry-->>Client: Server metadata (id, owner, endpoint)
 
-  %% Connect Descriptor issuance
-  Client->>Registry: POST /v1/connect<br/>{ server_ref, client_id, tenant_id }
-  alt Server revoked / unverified / policy-blocked
-    Registry-->>Client: 403 Error<br/>(server_revoked/server_unverified)
-  else Eligible
-    Registry->>Registry: (optional) Health check endpoint
-    Registry->>Registry: Mint short-lived JWT descriptor<br/>(TTL 30-120s)
-    Registry-->>Client: 200 { descriptor, endpoint, expires_in }
+  %% Standard MCP authorization
+  Client->>HAPI: Connect (no token yet)
+  HAPI-->>Client: 401 + protected-resource metadata<br/>(issuer = Connect Authority)
+  Client->>Authority: OAuth sign-in (DCR/CIMD, auth code + PKCE)
+  alt User, client or tenant not allowed
+    Authority-->>Client: Access denied
+  else Allowed
+    Authority-->>Client: Short-lived access token<br/>(audience = this server only)
   end
 
   %% Direct connect to HAPI (no proxy)
-  Client->>HAPI: GET /mcp (streamable)<br/>Headers:<br/>MCP-Connect: <descriptor><br/>Authorization: Bearer <user_token> (or mTLS)
-
-  %% HAPI validates Connect Descriptor
-  HAPI->>Registry: GET /.well-known/jwks.json (or cached)
-  Registry-->>HAPI: Registry JWKS (public keys)
-  HAPI->>HAPI: Verify descriptor signature, exp, aud, server_id match
-  alt Descriptor invalid/expired
-    HAPI-->>Client: 401/403 Descriptor rejected<br/>(descriptor_invalid/expired)
-  else Descriptor valid
-    %% HAPI terminates user auth
-    HAPI->>IdP: Validate user token / mTLS / OBO exchange
-    IdP-->>HAPI: OK + claims/scopes
-
-    %% Runtime enforcement (HAPI)
-    HAPI->>HAPI: Apply policy (RBAC), rate limits, observability (trace/log/metrics)
-
-    %% MCP session
-    HAPI-->>Client: 200 Stream opened (SSE/HTTP streaming)
-    Client->>HAPI: MCP tool call(s)
+  Client->>HAPI: MCP request + Authorization: Bearer <token>
+  HAPI->>Authority: Realm signing keys (cached)
+  HAPI->>HAPI: Verify signature, expiry, audience
+  alt Token invalid or expired
+    HAPI-->>Client: 401 (sign in again)
+  else Token valid
+    HAPI->>HAPI: Check licensed feature, license validity, signed capacity
+    opt Upstream credential needed
+      HAPI->>Authority: Scoped request (enrolled server only)
+      Authority-->>HAPI: Short-lived upstream token
+    end
+    HAPI->>API: Call directly
+    API-->>HAPI: Result
     HAPI-->>Client: Tool results streamed
   end
 ```
 
 1. Client discovers a server in the Registry
-2. Client requests a Connect Descriptor
-3. Registry checks verification, moderation, compatibility
-4. Registry issues a short-lived descriptor
-5. Client extracts the endpoint from the descriptor
-6. Client connects **directly** to the HAPI server
-7. HAPI validates the descriptor
-8. HAPI authenticates the user
-9. HAPI enforces policy and executes tools
-10. Descriptor refresh keeps governance live
+2. Client connects; the server points it to the Connect Authority
+3. Client signs in with standard MCP OAuth
+4. The Authority issues a short-lived token for that one server
+5. Client connects **directly** to the HAPI server with the token
+6. HAPI validates the token locally with cached keys
+7. HAPI checks the licensed feature, license validity and capacity
+8. HAPI fetches an upstream credential only if the tool needs one
+9. HAPI executes the tool and streams the result
+10. Short token lifetimes keep governance live
 
 Discovery is centralized.  
+Authorization is governed.  
 Enforcement is distributed.  
-Connections are governed.  
 
 ---
 
@@ -389,8 +350,9 @@ Connections are governed.
 Technically:
 
 * no proxy bottlenecks
-* no hot path in the Registry
-* horizontal scalability
+* no hot path in the Registry or the Authority (they only see discovery, sign-ins and renewals)
+* MCP servers scale horizontally on their own
+* no cluster manager or leader election for the Authority
 * zero trust friendly
 
 Socially:
@@ -404,11 +366,11 @@ Socially:
 
 ## The final takeaway
 
-You don't turn the MCP Registry into a gateway by adding more features.
+You don't get gateway-level control by building a bigger gateway.
 
-You do it by **not turning it into one at all**.
+You get it by **not building one at all**.
 
-By making it a **connection authority**, you get:
+By pairing a Registry with a **Connect Authority**, you get:
 
 * gateway-level control
 * without gateway-level risk

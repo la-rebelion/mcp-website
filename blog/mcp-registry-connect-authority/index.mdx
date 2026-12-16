@@ -1,12 +1,11 @@
 ---
 title: "The MCP Connect Authority: A Zero Trust Architecture for AI"
 description: "Defining the MCP Connect Authority model: separating control-plane governance from data-plane traffic to enable secure, scalable, and decentralized AI systems."
-image: /img/mcp-connect-authority/mcp-connect-authority.png
-tags: [architecture, connect-authority, zero-trust,mcp-registry, connect-authority]
-keywords: [mcp, connect authority, registry, mcp gateway, zero trust, hapi, distributed enforcement]
+image: /img/mcp-connect-authority/mcp-connect-authority-v2.png
+tags: [architecture, connect-authority, zero-trust, mcp-registry]
+keywords: [mcp, connect authority, registry, mcp gateway, zero trust, hapi, distributed enforcement, mcp oauth]
 authors: [adrian]
 ---
-import InlineSVG from '@site/src/components/SyncImage';
 
 In the rapidly evolving landscape of the **Model Context Protocol (MCP)**, architects are facing a critical decision: how to secure and govern connections between AI clients and a sprawling ecosystem of tools and data servers.
 
@@ -15,8 +14,11 @@ The modern answer is a **Connect Authority**—a distributed Zero Trust model th
 
 <!-- truncate -->
 
-This detailed guide introduces the **MCP Connect Authority** architecture, a standard championed by HAPI to enable scalable, secure, and governed AI ecosystems without the bottlenecks of a central data-plane proxy.
+:::info Updated December 2026
+The first version of this article described a custom **Connect Descriptor** token that clients would request before connecting. The HAPI implementation chose a simpler path: MCP clients use **standard MCP OAuth**, so no client changes are needed. This article now describes the model as it ships. A custom descriptor may return later as an optional policy layer, never as a replacement for user authorization.
+:::
 
+This guide introduces the **MCP Connect Authority** architecture that HAPI uses to deliver scalable, secure and governed AI ecosystems without the bottleneck of a central data-plane proxy.
 
 ## The Architectural Shift
 
@@ -24,32 +26,57 @@ The instinct in microservices was often "put a gateway in front of it." In the w
 
 We argue for a cleaner architectural split:
 
-*   **Control Plane (The Registry):** Decides *who* connects.
-*   **Data Plane (The Server):** Enforces *what* happens.
+*   **Control Plane (the Connect Authority):** Decides *who* may connect and *what* they are entitled to.
+*   **Data Plane (the MCP Server):** Enforces those decisions on every call, next to the API it exposes.
 
-By treating the MCP Registry as a **Connect Authority**, we remove the need for a gateway to ever see the traffic, while maintaining stronger governance than a gateway could ever provide.
+The **Registry** stays a catalog: it describes which servers exist, who owns them and where they live. It holds no secrets and carries no traffic. The **Connect Authority** is a separate service that holds the governance decisions. Neither one ever sees a tool's inputs or results.
 
 ### The Core Concept: Permission ≠ Proxy
 
 A **Gateway** is a data-plane bottleneck. It answers: *"Let me route this packet for you."*
-A **Connect Authority** is a control-plane enabler. It answers: *"Are you allowed to connect right now?"*
+A **Connect Authority** is a control-plane enabler. It answers: *"Are you allowed to connect, and what may you do?"*
 
-If the answer is yes, the Authority issues a **Connect Descriptor**—a digital "boarding pass" that allows the client to fly directly to the destination.
+If the answer is yes, the Authority issues a short-lived **access token** for one exact MCP server, and the client connects to that server directly.
 
-## How it Works: The Connect Descriptor
+## How it Works
 
-The keystone of this architecture is the **Connect Descriptor**, primitives defined in the [MCP Connect Authority Spec](#).
+The Connect Authority makes three separate trust decisions. Keeping them separate is what makes the model both secure and easy to operate.
 
-1.  **Discovery & Auth:** The Client asks the Registry for access to a specific tool or server.
-2.  **Issuance:** The Registry acts as the Connect Authority. It checks policy, subscription status, and server health. If approved, it signs a short-lived **Connect Descriptor (JWT)**.
-3.  **Direct Connection:** The Client connects **directly** to the HAPI MCP Server using streamable HTTP, presenting the descriptor in the headers.
-4.  **Distributed Enforcement:** The Server (not a gateway) validates the descriptor using the Registry's public keys and enforces runtime policies (rate limiting, user auth, logging).
+| Decision | Who decides | How it is proven |
+|---|---|---|
+| **Is this user or agent allowed to call this server?** | Connect Authority | A short-lived OAuth access token, bound to one MCP resource |
+| **Is this server one of ours?** | Connect Authority | Enrollment: a single-use join token plus proof that the server holds its own private key |
+| **Is this deployment entitled to these features and this capacity?** | HAPI, through a signed license | Verified offline against a HAPI root key compiled into every runtime |
 
-<InlineSVG name="mcp-registry-connect-authority-flow" 
-  alt="HAPI MCP Registry Connect Authority Flow Diagram"
-  width="80%"
-  className="center-image"
-/>
+### The connection flow
+
+1.  **Discovery:** The client finds the server (for example through the Registry) and calls it. The server answers with its standard MCP protected-resource metadata, which names the Connect Authority as its OAuth issuer.
+2.  **Authorization:** The client signs in through the Authority with ordinary MCP OAuth (registration, authorization code with PKCE). The Authority checks the user, the client and the tenant's license, then issues an access token for that one server.
+3.  **Direct Connection:** The client connects **directly** to the HAPI MCP Server over streamable HTTP and presents the token.
+4.  **Distributed Enforcement:** The server validates the token locally using the Authority's published keys. It then checks the licensed feature, the license period and its local capacity before running the tool. When the tool needs an upstream credential, the enrolled server fetches a short-lived one from the Authority; refresh tokens and client secrets never leave it.
+
+```mermaid
+sequenceDiagram
+  participant C as MCP client (agent)
+  participant S as HAPI MCP Server
+  participant A as Connect Authority
+  participant U as Upstream API
+  C->>S: Connect
+  S-->>C: Protected-resource metadata (issuer = Authority)
+  C->>A: Standard MCP OAuth sign-in
+  A-->>C: Short-lived token for this server only
+  C->>S: tools/call + token
+  S->>S: Validate token, feature, license, capacity
+  opt Upstream credential needed
+    S->>A: Scoped request (enrolled server only)
+    A-->>S: Short-lived upstream token
+  end
+  S->>U: Call the API directly
+  U-->>S: Result
+  S-->>C: Result
+```
+
+Because this is standard MCP authorization, any compliant MCP client works unchanged. There is no special SDK and no extra round trip before each connection.
 
 ## Why This Wins: Authority vs. Gateway
 
@@ -58,33 +85,35 @@ Why move to this model? Because it aligns with **Zero Trust** principles while s
 | Feature | Traditional MCP Gateway | MCP Connect Authority |
 | :--- | :--- | :--- |
 | **Traffic Path** | Indirect (Client → Gateway → Server) | **Direct** (Client → Server) |
-| **Bottleneck** | **High** (All data flows through one point) | **None** (Control plane traffic is tiny) |
-| **Failure Mode** | Gateway down = System offline | Registry down = No *new* connects; existing work continues |
-| **Security** | Centralized Honeypot (Sees all data) | **Zero Trust** (Registry sees no payload data) |
-| **Enforcement** | Centralized Policy Engine | **Distributed** (Enforced at the edge) |
-| **Cost** | High (Bandwidth & Compute) | **Low** (Signature generation only) |
+| **Bottleneck** | **High** (All data flows through one point) | **None** (Only sign-ins and renewals reach the Authority) |
+| **Failure Mode** | Gateway down = System offline | Authority down = No *new* sign-ins or enrollments; running servers keep serving within their current tokens and rights |
+| **Security** | Centralized Honeypot (Sees all data) | **Zero Trust** (The Authority sees no payload data) |
+| **Enforcement** | Centralized Policy Engine | **Distributed** (Enforced by each server) |
+| **Client Changes** | Proxy-specific configuration | **None** (Standard MCP OAuth) |
 
 ## Key Capabilities
 
 ### 1. Zero Trust by Design
-In this model, network location means nothing. A client cannot connect to a HAPI server simply because it has the IP address. It requires a valid, time-limited cryptographic proof (the Descriptor) from the Authority. This is true **Zero Trust MCP Architecture**.
+Network location means nothing. A client cannot use a HAPI server simply because it knows the address: it needs a valid, short-lived token issued for that exact server. A server, in turn, gets nothing from the Authority until it has enrolled with a single-use join token and proven it holds its own key. Its private key never leaves it.
 
-### 2. Runtime Effective Moderation
-"Governance without a gateway" sounds like a paradox, but it is achieved through specific mechanics:
-*   **Short TTLs:** Descriptors expire in 30-120 seconds.
-*   **Refresh Enforcement:** Servers can force clients to refresh their descriptors.
-*   **Instant Revocation:** If a server is compromised or policy changes, the Registry simply stops issuing descriptors. The "hard shutoff" happens immediately at the next refresh interval.
+### 2. Governance with Clear Bounds
+"Governance without a gateway" sounds like a paradox, but it comes from specific mechanics:
+*   **Short-lived credentials:** Server control tokens last at most 5 minutes, and feature attestations at most 10 minutes, never past the license expiry.
+*   **Bounded revocation:** Revoking a server stops new tokens immediately. Anything already issued expires within those 5- and 10-minute limits. Revocation is predictable, not instant, and you can write the bound into your runbook.
+*   **Audit by default:** Every enrollment, revocation and administrative action is recorded with the actor, the target and the outcome.
+*   **Signed capacity:** Usage limits are part of the signed license and split across servers in advance, so each server enforces its share locally, even while disconnected.
 
 ### 3. Scalability (Social and Technical)
-Technically, this removes the single point of failure and latency of a proxy. Socially, it allows the ecosystem to scale. A central Registry can govern thousands of independent servers without needing to host or route their traffic. It is the only viable path for a global, federated MCP ecosystem.
+Technically, this removes the single point of failure and the latency of a proxy. The Authority needs no cluster manager or leader election: it runs as a single logical service, managed or self-hosted. Socially, it lets the ecosystem grow: one Authority governs many independent servers without hosting or routing their traffic.
 
 ## Reference Implementations
 
-The HAPI ecosystem is building this standard today.
+The HAPI ecosystem ships this model today.
 
-*   **HAPI MCP Registry:** Acts as the Connect Authority, implementing the `POST /v1/connect` endpoint.
-*   **HAPI MCP Servers:** Native support for validating Connect Descriptors and enforcing distributed policy.
-*   **MCP Clients:** Updated SDKs that support the "Get Descriptor → Connect" flow seamlessly.
+*   **HAPI Connect Authority:** Enrollment, the OAuth issuer for MCP clients, upstream credentials, entitlement attestations and audit. HAPI runs one for the [runMCP](https://run.mcp.com.ai) cloud, and enterprises can run their own on-premises.
+*   **HAPI MCP Servers:** Validate tokens locally, enforce licensed features and signed capacity, and call upstream APIs directly.
+*   **MCP Clients:** Any client that supports standard MCP authorization. No changes required.
+*   **HAPI MCP Registry:** Discovery and ownership metadata; it stays free of secrets and traffic.
 
 ## Conclusion
 
@@ -92,9 +121,8 @@ You don't need a gateway to have governance. You need **Authority**.
 
 By adopting the MCP Connect Authority model, we move past the brittle, centralized proxy architectures of Web 2.0 and embrace a decentralized, secure, and performant standard for the Agentic AI era.
 
+*   [Introducing MCP Governance: An Ops Guide to the Connect Authority](/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority)
 *   [Read the Full Architecture Deep Dive](/mcp-registry-connect-authority/beyond-mcp-gateways)
-*   [Review the Technical Specification](#) (coming soon)
-<!-- *   [Review the Technical Specification](/mcp-registry-connect-authority/mcp-connect-authority-spec) -->
 *   [Detailed Comparison: Why Authority Beats Gateway](/mcp-registry-connect-authority/why-a-registry+connect-authority-beats-a-gateway)
 
 **Be HAPI.** Governance is solved.
