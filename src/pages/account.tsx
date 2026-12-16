@@ -1,11 +1,11 @@
 import React, { type ReactNode } from "react";
 import Layout from "@theme/Layout";
-import { BOOKING_URL } from "@site/src/lib/booking";
+import { useBillingEndpoints } from "@site/src/lib/billing";
 import "@site/src/css/pricing.css";
 
-// @todo: Temporary. License activation and billing are handled through a booked call until
-// the self-serve account flow is re-enabled (previous implementation is in git history).
+// Self-service customers manage licenses and billing in the Billing Portal.
 export default function Account(): ReactNode {
+  const billingEndpoints = useBillingEndpoints();
   return (
     <Layout
       title="Your HAPI account"
@@ -15,15 +15,23 @@ export default function Account(): ReactNode {
         <section className="pricingHero">
           <div className="container pricingHeroInner">
             <p className="pricingKicker">HAPI account</p>
-            <h1>Activate your production license.</h1>
+            <h1>Your license and billing live in the Billing Portal.</h1>
             <p>
-              Book a call and we will set up your license and billing with you.
+              Sign in with the email you used at Checkout. You will get a
+              one-time code by email; no password is needed.
+            </p>
+            <p>
+              Just paid? Activation completes when Stripe confirms the payment,
+              usually within a minute. The portal shows "Activation pending"
+              until then, and you can download your license as soon as it is
+              active.
             </p>
             <a
               className="button button--primary button--lg"
-              href={BOOKING_URL}
+              href={billingEndpoints.portalHome}
+              data-testid="billing-portal-link"
             >
-              Book a call
+              Open the Billing Portal
             </a>
           </div>
         </section>

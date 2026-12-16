@@ -10,6 +10,9 @@ const billingPublicOrigin =
 const publicSiteOrigin =
   process.env.PUBLIC_SITE_ORIGIN ??
   (isDevelopment ? "http://localhost:3000" : "https://mcp.com.ai");
+// Starter and Pro start Stripe Checkout only when the build sets HAPI_SELF_SERVE_CHECKOUT=true;
+// otherwise their cards book a call. Rollback: rebuild without it (and close the billing gate).
+const selfServeCheckout = process.env.HAPI_SELF_SERVE_CHECKOUT === "true";
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 const config: Config = {
   title: "The control plane for MCP in real environments",
@@ -57,6 +60,7 @@ const config: Config = {
   customFields: {
     billingPublicOrigin,
     publicSiteOrigin,
+    selfServeCheckout,
   },
 
   presets: [

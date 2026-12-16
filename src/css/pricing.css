@@ -31,6 +31,11 @@
 .pricingPlan .button { width: 100%; min-height: 44px; margin-top: auto; justify-content: center; }
 .pricingCheckoutForm { display: grid; margin-top: auto; }
 .pricingCheckoutForm .button { border: 0; cursor: pointer; }
+.pricingCheckoutAddOns { display: grid; gap: .45rem; margin: 0 0 1rem; padding: .85rem 1rem; border: 1px solid var(--pricing-rule); }
+.pricingCheckoutAddOns legend { padding: 0 .35rem; font-weight: 600; }
+.pricingCheckoutAddOns label { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: .55rem; min-height: 32px; cursor: pointer; }
+.pricingCheckoutAddOns label span { grid-column: 2; color: var(--ifm-color-emphasis-700); font-size: .875rem; }
+.pricingCheckoutForm .pricingFinePrint { margin: .6rem 0 0; text-align: center; }
 .pricingButtonSecondary { background: transparent; border: 1px solid var(--brand-primary); color: var(--brand-primary-700); }
 .pricingButtonSecondary:hover, .pricingButtonSecondary:focus-visible { background: color-mix(in srgb, var(--brand-primary) 10%, transparent); color: var(--brand-primary-700); }
 .pricingFinePrint { margin: 1.5rem 0 0; color: var(--ifm-color-emphasis-700); font-size: .92rem; }

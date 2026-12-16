@@ -30,20 +30,32 @@ test("only Starter and Pro are eligible for self-service Checkout", () => {
   );
 });
 
-// Paused while self-serve Checkout is replaced by booked calls (see the @todo in
-// src/pages/account.tsx). Re-enable with the self-serve account flow.
-test.skip("pricing keeps Checkout native and leaves non-Checkout paths distinct", async () => {
+test("pricing keeps Checkout native and leaves non-Checkout paths distinct", async () => {
   const source = await Bun.file(
     new URL("../src/pages/pricing.tsx", import.meta.url),
   ).text();
   expect(source).toMatch(
-    /method="post"\s+action=\{billingEndpoints\.checkout\}/,
+    /method="post"\s+action=\{checkout\.endpoints\.checkout\}/,
   );
   expect(source).toContain(
     'type="hidden" name="plan" value={plan.checkoutPlan}',
   );
+  expect(source).toMatch(/type="checkbox"\s+name="addon"\s+value=\{addOn\.id\}/);
+  expect(source).toContain("Plus applicable tax.");
+  expect(source).toContain('query.getAll("addon").filter((key) => addOnKeys.has(key))');
   expect(source).toContain('href="/pilot-accelerator"');
   expect(source).toContain('href="#production-conversation"');
+});
+
+test("the Checkout build setting is opt-in and read from customFields", async () => {
+  const config = await Bun.file(new URL("../docusaurus.config.ts", import.meta.url)).text();
+  const billing = await Bun.file(new URL("../src/lib/billing.ts", import.meta.url)).text();
+  expect(config).toContain('process.env.HAPI_SELF_SERVE_CHECKOUT === "true"');
+  expect(config).toMatch(/customFields:\s*\{[^}]*selfServeCheckout/);
+  expect(billing).toContain("siteConfig.customFields?.selfServeCheckout === true");
+  expect(createBillingEndpoints("https://billing.mcp.com.ai").portalHome).toBe(
+    "https://billing.mcp.com.ai/",
+  );
 });
 
 test("website source and any built output contain no Stripe secret or Price ID", async () => {
@@ -75,27 +87,43 @@ test("website source and any built output contain no Stripe secret or Price ID",
   );
 });
 
-// Paused while self-serve Checkout is replaced by booked calls (see the @todo in
-// src/pages/account.tsx). Re-enable with the self-serve account flow.
-test.skip("account UI uses native controls and keeps unfulfilled payments pending", async () => {
-  const source = await Bun.file(
-    new URL("../src/pages/account.tsx", import.meta.url),
-  ).text();
-  expect(source).toContain('credentials: "include"');
-  expect(source).toContain("Activation is pending");
-  expect(source).toMatch(
-    /form\s+method="post"\s+action=\{billingEndpoints\.portal\}/,
-  );
-  expect(source).toContain('autoComplete="one-time-code"');
+test("account page sends customers to the Billing Portal, not to a booked call", async () => {
+  const account = await Bun.file(new URL("../src/pages/account.tsx", import.meta.url)).text();
+  expect(account).toContain("href={billingEndpoints.portalHome}");
+  expect(account).toContain("Activation completes when Stripe confirms the payment");
+  expect(account).not.toContain("BOOKING_URL");
+  expect(account).not.toContain("@todo");
 });
 
-test("while self-serve is paused, paid plans and the account page book a call", async () => {
-  const pricing = await Bun.file(new URL("../src/pages/pricing.tsx", import.meta.url)).text();
-  const account = await Bun.file(new URL("../src/pages/account.tsx", import.meta.url)).text();
-  expect(pricing).toContain("href={BOOKING_URL}");
-  expect(pricing).toContain("Book a call to start {plan.name}");
-  expect(account).toContain("href={BOOKING_URL}");
-  expect(pricing).not.toContain("Start Pro trial");
+// Built-output contract, for whichever build is present. Run after
+// `HAPI_SELF_SERVE_CHECKOUT=true bun run build` with the same variable set, or after a plain build without it.
+const builtPricing = new URL("../build/pricing.html", import.meta.url);
+const checkoutBuild = process.env.HAPI_SELF_SERVE_CHECKOUT === "true";
+
+test("built pricing matches the Checkout build setting", async () => {
+  const file = Bun.file(builtPricing);
+  if (!(await file.exists())) return;
+  const html = await file.text();
+  const checkoutForms = html.match(/<form[^>]*action="[^"]*\/api\/checkout"[^>]*>/g) ?? [];
+  if (checkoutBuild) {
+    expect(checkoutForms).toHaveLength(2);
+    expect(html).toContain('data-testid="checkout-starter"');
+    expect(html).toContain('data-testid="checkout-pro"');
+    expect(html).toContain('name="addon" value="identity"');
+    expect(html).toContain("Plus applicable tax.");
+    expect(html).toContain('data-testid="existing-customer"');
+    expect(html).not.toContain("Book a call to start");
+  } else {
+    expect(checkoutForms).toHaveLength(0);
+    expect(html).toContain("Book a call to start");
+    expect(html).not.toContain('data-testid="existing-customer"');
+  }
+  // Enterprise and its bundle stay sales-led in both states.
+  const enterprise = html.slice(html.indexOf("pricingEnterprise"), html.indexOf('id="add-ons"'));
+  expect(enterprise).not.toContain("/api/checkout");
+  expect(enterprise).toContain('href="#production-conversation"');
+  const addOnsSection = html.slice(html.indexOf('id="add-ons"'), html.indexOf("pricingPilot"));
+  expect(addOnsSection).not.toContain("<form");
 });
 
 test("the add-ons section says plugins can be changed later in the Billing Portal", async () => {

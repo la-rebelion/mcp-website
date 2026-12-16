@@ -15,6 +15,11 @@ import {
   services,
 } from "@site/src/data/hapiPricing";
 import { BOOKING_URL } from "@site/src/lib/booking";
+import {
+  type BillingEndpoints,
+  useBillingEndpoints,
+  useSelfServeCheckout,
+} from "@site/src/lib/billing";
 import { useNativeFormSink } from "@site/src/lib/hubspot";
 import "@site/src/css/pricing.css";
 
@@ -28,7 +33,22 @@ const faqJsonLd = {
   })),
 };
 
-function PlanCard({ plan }: { plan: (typeof selfServePlans)[number] }) {
+const addOnKeys = new Set(addOns.map((addOn) => addOn.id));
+
+type CheckoutProps = {
+  endpoints: BillingEndpoints;
+  selectedAddOns: ReadonlySet<string>;
+  onToggleAddOn: (key: string) => void;
+};
+
+function PlanCard({
+  plan,
+  checkout,
+}: {
+  plan: (typeof selfServePlans)[number];
+  /** Present only when the build enables self-service Checkout. */
+  checkout?: CheckoutProps;
+}) {
   return (
     <article className="pricingPlan">
       <header>
@@ -60,6 +80,36 @@ function PlanCard({ plan }: { plan: (typeof selfServePlans)[number] }) {
         >
           Use HAPI free
         </a>
+      ) : plan.checkoutPlan && checkout ? (
+        <form
+          className="pricingCheckoutForm"
+          method="post"
+          action={checkout.endpoints.checkout}
+          data-testid={`checkout-${plan.checkoutPlan}`}
+        >
+          <input type="hidden" name="plan" value={plan.checkoutPlan} />
+          <fieldset className="pricingCheckoutAddOns">
+            <legend>Add plugins (optional)</legend>
+            {addOns.map((addOn) => (
+              <label key={addOn.id}>
+                <input
+                  type="checkbox"
+                  name="addon"
+                  value={addOn.id}
+                  checked={checkout.selectedAddOns.has(addOn.id)}
+                  onChange={() => checkout.onToggleAddOn(addOn.id)}
+                />
+                {addOn.name} <span>{addOn.priceLabel}</span>
+              </label>
+            ))}
+          </fieldset>
+          <input
+            type="submit"
+            className="button button--lg button--primary"
+            value={`Choose ${plan.name}`}
+          />
+          <p className="pricingFinePrint">Plus applicable tax.</p>
+        </form>
       ) : plan.checkoutPlan ? (
         <a
           className="button button--lg button--primary"
@@ -151,11 +201,33 @@ export default function Pricing(): ReactNode {
   const { submitted: productionConversationReceived, formProps, sink } =
     useNativeFormSink();
   const [interest, setInterest] = useState("");
+  const billingEndpoints = useBillingEndpoints();
+  const selfServeCheckout = useSelfServeCheckout();
+  const [selectedAddOns, setSelectedAddOns] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   // Services and add-on links preselect their topic: /pricing?interest=<name>.
+  // Add-on links preselect a plugin for Checkout: /pricing?addon=<key> (unknown keys are ignored).
   useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("interest");
+    const query = new URLSearchParams(window.location.search);
+    const requested = query.get("interest");
     if (requested && interestOptions.includes(requested)) setInterest(requested);
+    const preselected = query.getAll("addon").filter((key) => addOnKeys.has(key));
+    if (preselected.length > 0) setSelectedAddOns(new Set(preselected));
   }, []);
+  const checkout: CheckoutProps | undefined = selfServeCheckout
+    ? {
+        endpoints: billingEndpoints,
+        selectedAddOns,
+        onToggleAddOn: (key) =>
+          setSelectedAddOns((current) => {
+            const next = new Set(current);
+            if (next.has(key)) next.delete(key);
+            else next.add(key);
+            return next;
+          }),
+      }
+    : undefined;
 
   return (
     <Layout
@@ -233,9 +305,16 @@ export default function Pricing(): ReactNode {
             </div>
             <div className="pricingPlans">
               {selfServePlans.map((plan) => (
-                <PlanCard key={plan.id} plan={plan} />
+                <PlanCard key={plan.id} plan={plan} checkout={checkout} />
               ))}
             </div>
+            {checkout && (
+              <p className="pricingFinePrint" data-testid="existing-customer">
+                Already a customer? Change your plan or plugins in the{" "}
+                <a href={billingEndpoints.portalHome}>Billing Portal</a> instead
+                of buying again.
+              </p>
+            )}
             <table className="pricingWeights">
               <caption>Each billable operation counts as weighted requests</caption>
               <thead>

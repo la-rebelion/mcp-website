@@ -5,6 +5,8 @@ export type BillingEndpoints = Readonly<{
   account: string;
   license: string;
   portal: string;
+  /** Billing Portal sign-in page (served from the billing origin). */
+  portalHome: string;
 }>;
 
 function origin(value: string): string {
@@ -22,5 +24,6 @@ export function createBillingEndpoints(
     account: `${base}/api/account`,
     license: `${base}/api/account/license`,
     portal: `${base}/api/account/portal`,
+    portalHome: `${base}/`,
   };
 }

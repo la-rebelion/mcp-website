@@ -14,3 +14,9 @@ export function useBillingEndpoints(): BillingEndpoints {
   }
   return createBillingEndpoints(configuredOrigin);
 }
+
+/** Build-time switch: Starter and Pro start Checkout instead of booking a call. */
+export function useSelfServeCheckout(): boolean {
+  const { siteConfig } = useDocusaurusContext();
+  return siteConfig.customFields?.selfServeCheckout === true;
+}
