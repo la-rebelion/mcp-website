@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-15.1",
+  "revision": "2026-12-17.1",
   "currency": "usd",
   "requestUnit": {
     "name": "request",
@@ -19,26 +19,27 @@
     {
       "id": "free-self-managed",
       "licensePlan": "free",
-      "name": "Free",
+      "name": "Solo Builder",
       "deployment": "self-managed",
       "price": 0,
       "monthlyRequests": 36000,
       "perMinute": 20,
-      "summary": "Run HAPI yourself. Engine caps throttle bursts; production use is bounded by section 11 of the HAPI LICENSE.",
+      "summary": "Run HAPI yourself. Engine caps throttle bursts; production use is bounded by section 11 of the HAPI LICENSE. Add HAPI Identity for $19/month.",
       "licenseLimitsUrl": "https://github.com/mcp-com-ai/hapimcp/blob/main/LICENSE",
       "features": ["npm/Bun packages, native binaries and Docker", "Community support"]
     },
     {
       "id": "free-runmcp",
       "licensePlan": "free",
-      "name": "runMCP Free",
+      "name": "Solo Runner",
       "deployment": "runmcp",
       "price": 0,
       "monthlyRequests": 36000,
       "perMinute": 20,
       "maxActiveMcps": 1,
-      "summary": "One MCP at a time on runMCP: managed deploys, monitoring and rollback without operating anything.",
-      "features": ["One active MCP", "Managed deployment and monitoring", "Community support"]
+      "maxMembers": 1,
+      "summary": "One MCP at a time on runMCP, for one person: managed deploys, monitoring and rollback without operating anything. Add HAPI Identity for $19/month.",
+      "features": ["One active MCP", "One person", "Managed deployment and monitoring", "Community support"]
     },
     {
       "id": "starter",
@@ -46,7 +47,7 @@
       "name": "Starter",
       "deployment": "runmcp",
       "price": 99,
-      "monthlyRequests": 250000,
+      "monthlyRequests": 500000,
       "perMinute": 120,
       "checkout": true,
       "stripe": { "product": "hapi_starter", "lookupKey": "hapi_starter_monthly" },
@@ -83,6 +84,7 @@
       "feature": "auth.oauth-broker",
       "price": 199,
       "stripe": { "product": "hapi_addon_identity", "lookupKey": "hapi_addon_identity_monthly" },
+      "solo": { "price": 19, "stripe": { "product": "hapi_addon_identity_solo", "lookupKey": "hapi_addon_identity_solo_monthly" } },
       "summary": "OAuth2 broker and delegated access. Each sign-in or token refresh counts 2 requests."
     },
     {

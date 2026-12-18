@@ -1,5 +1,5 @@
 {
-  "revision": "2026-12-15.1",
-  "sha256": "58b6d281cbe8687c67289c792be7a7b96fe5dfd4e7ac32aa45ff0b86836879cd",
+  "revision": "2026-12-17.1",
+  "sha256": "b4cd77699f5a4879e1e7343ccb60d18d8bd10cf73aafcbfaa9d4b6a8e936cab6",
   "source": "hapi-ee/packages/license-issuer/src/catalog/pricing-catalog.json"
 }

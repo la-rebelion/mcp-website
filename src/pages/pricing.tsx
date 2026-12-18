@@ -12,6 +12,7 @@ import {
   overagePerMillion,
   pricingFaqs,
   selfServePlans,
+  soloIdentityOffer,
   services,
 } from "@site/src/data/hapiPricing";
 import { BOOKING_URL } from "@site/src/lib/booking";
@@ -40,6 +41,46 @@ type CheckoutProps = {
   selectedAddOns: ReadonlySet<string>;
   onToggleAddOn: (key: string) => void;
 };
+
+/**
+ * HAPI Identity at the solo price on the free plans: a `solo` Checkout with only the Identity
+ * add-on (the price is resolved by billing). Without self-service Checkout it is only described.
+ */
+function SoloIdentity({
+  plan,
+  checkout,
+}: {
+  plan: (typeof selfServePlans)[number];
+  checkout?: CheckoutProps;
+}) {
+  const offer = soloIdentityOffer!;
+  const label = `Add ${offer.name}: $${offer.price}/month`;
+  const where =
+    plan.deployment === "self-managed"
+      ? "Download the license from the Billing Portal and import it into HAPI."
+      : "Buying from your runMCP deploy wizard links your organization automatically.";
+  if (!checkout)
+    return (
+      <p className="pricingFinePrint" data-testid={`solo-identity-${plan.id}`}>
+        {label}, without a paid plan. {where}
+      </p>
+    );
+  return (
+    <form
+      className="pricingCheckoutForm"
+      method="post"
+      action={checkout.endpoints.checkout}
+      data-testid={`solo-identity-${plan.id}`}
+    >
+      <input type="hidden" name="plan" value="solo" />
+      <input type="hidden" name="addon" value="identity" />
+      <input type="submit" className="button button--lg pricingButtonSecondary" value={label} />
+      <p className="pricingFinePrint">
+        One per billing account, plus applicable tax. {where}
+      </p>
+    </form>
+  );
+}
 
 function PlanCard({
   plan,
@@ -72,6 +113,9 @@ function PlanCard({
           Production use is bounded by{" "}
           <a href={plan.licenseLimitsUrl}>section 11 of the HAPI LICENSE</a>.
         </p>
+      )}
+      {plan.soloIdentity && soloIdentityOffer && (
+        <SoloIdentity plan={plan} checkout={checkout} />
       )}
       {plan.deployment === "self-managed" ? (
         <a
@@ -308,6 +352,13 @@ export default function Pricing(): ReactNode {
                 <PlanCard key={plan.id} plan={plan} checkout={checkout} />
               ))}
             </div>
+            {checkout?.selectedAddOns.has("identity") && soloIdentityOffer && (
+              <p className="pricingFinePrint" data-testid="solo-identity-hint">
+                No paid plan? On Solo Builder or Solo Runner, add{" "}
+                {soloIdentityOffer.name} alone for {soloIdentityOffer.priceLabel}{" "}
+                from its card above.
+              </p>
+            )}
             {checkout && (
               <p className="pricingFinePrint" data-testid="existing-customer">
                 Already a customer? Change your plan or plugins in the{" "}

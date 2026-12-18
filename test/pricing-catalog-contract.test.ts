@@ -8,6 +8,7 @@ import {
   pricingCatalog,
   pricingFaqs,
   selfServePlans,
+  soloIdentityOffer,
 } from "../src/data/hapiPricing";
 
 const read = (path: string) => Bun.file(new URL(path, import.meta.url)).text();
@@ -23,7 +24,11 @@ test("the pinned catalog copy matches its pin (5.1)", async () => {
 test("plan cards equal the catalog and claim no plugin as included (5.1)", () => {
   const byId = Object.fromEntries(selfServePlans.map((plan) => [plan.id, plan]));
   expect(Object.keys(byId)).toEqual(["free-self-managed", "free-runmcp", "starter", "pro"]);
-  expect(byId.starter).toMatchObject({ price: "$99", executions: "250,000 requests / month", checkoutPlan: "starter" });
+  expect(byId["free-self-managed"]).toMatchObject({ name: "Solo Builder", price: "$0", soloIdentity: true });
+  expect(byId["free-runmcp"]).toMatchObject({ name: "Solo Runner", price: "$0", period: "one MCP, one person", soloIdentity: true });
+  expect(byId["free-runmcp"]!.features).toContain("One person");
+  expect(byId.starter).toMatchObject({ price: "$99", executions: "500,000 requests / month", throughput: "120 per minute", checkoutPlan: "starter" });
+  expect(byId.starter!.soloIdentity).toBeUndefined();
   expect(byId.pro).toMatchObject({ price: "$399", executions: "5 million requests / month", checkoutPlan: "pro" });
   for (const id of ["starter", "pro"]) {
     const text = JSON.stringify(byId[id]);
@@ -36,7 +41,8 @@ test("estimator weights tool 1, A2A 2, graph 3 and suggests a plan (5.2)", () =>
   expect(estimateRequests(100_000, 10, 10)).toEqual({ requestUnits: 130_000, suggestedPlan: "Starter" });
   expect(estimateRequests(1_000_000, 50, 50).requestUnits).toBe(2_500_000);
   expect(estimateRequests(1_000_000, 50, 50).suggestedPlan).toBe("Pro");
-  expect(estimateRequests(10_000, 0, 0).suggestedPlan).toBe("runMCP Free");
+  expect(estimateRequests(10_000, 0, 0).suggestedPlan).toBe("Solo Runner");
+  expect(estimateRequests(400_000, 0, 0).suggestedPlan).toBe("Starter");
   expect(estimateRequests(9_000_000, 0, 0).suggestedPlan).toBe("Enterprise");
   expect(estimateRequests(-5, 200, 200).requestUnits).toBe(0);
 });
@@ -84,4 +90,17 @@ test("self-managed Free links LICENSE section 11 and claims no unlimited agents 
   expect(JSON.stringify(free)).not.toMatch(/unlimited/i);
   expect(JSON.stringify(pricingFaqs)).toContain("section 11");
   expect(await read("../src/pages/pricing.tsx")).toContain("plan.licenseLimitsUrl");
+});
+
+test("Solo Builder and Solo Runner offer HAPI Identity alone at the solo price, from a solo Checkout", async () => {
+  expect(soloIdentityOffer).toEqual({ name: "HAPI Identity", price: 19, priceLabel: "$19 / month" });
+  const page = await read("../src/pages/pricing.tsx");
+  expect(page).toContain('<input type="hidden" name="plan" value="solo" />');
+  expect(page).toContain('<input type="hidden" name="addon" value="identity" />');
+  expect(page).toContain('data-testid="solo-identity-hint"');
+  expect(JSON.stringify(pricingFaqs)).toContain("Solo Builder and Solo Runner can add HAPI Identity alone for $19 a month");
+  const all = page + JSON.stringify(pricingFaqs) + JSON.stringify(selfServePlans);
+  expect(all).not.toContain("runMCP Free");
+  expect(all).not.toMatch(/price_[A-Za-z0-9]{8,}/);
+  expect(await read("../src/pages/account.tsx")).toContain("hapi license import");
 });

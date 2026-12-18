@@ -26,6 +26,12 @@ export default function Account(): ReactNode {
               until then, and you can download your license as soon as it is
               active.
             </p>
+            <p data-testid="solo-builder-license">
+              Bought HAPI Identity on Solo Builder? Download the license from
+              the Billing Portal and run <code>hapi license import</code> on
+              your HAPI server. It keeps the Solo Builder limits and adds
+              per-user OAuth.
+            </p>
             <a
               className="button button--primary button--lg"
               href={billingEndpoints.portalHome}

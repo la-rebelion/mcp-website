@@ -22,6 +22,8 @@ export type SelfServePlan = {
   deployment: string;
   checkoutPlan?: CheckoutPlanKey;
   licenseLimitsUrl?: string;
+  /** Free plans: HAPI Identity can be bought alone at the solo price (`plan=solo`). */
+  soloIdentity?: boolean;
 };
 
 const usd = (amount: number) => `$${amount.toLocaleString("en-US")}`;
@@ -30,7 +32,7 @@ const requests = (count: number) =>
     ? `${count / 1_000_000} million`
     : count.toLocaleString("en-US");
 
-/** Free (self-managed), runMCP Free, Starter and Pro, in catalog order. */
+/** Solo Builder (self-managed), Solo Runner (runMCP), Starter and Pro, in catalog order. */
 export const selfServePlans: SelfServePlan[] = catalog.plans
   .filter((plan) => plan.price !== undefined)
   .map((plan) => ({
@@ -41,7 +43,7 @@ export const selfServePlans: SelfServePlan[] = catalog.plans
       plan.price === 0
         ? plan.deployment === "self-managed"
           ? "self-managed, no account"
-          : "one MCP at a time"
+          : "one MCP, one person"
         : "per month on runMCP",
     executions: `${requests(plan.monthlyRequests!)} requests / month`,
     throughput: `${plan.perMinute} per minute`,
@@ -52,6 +54,7 @@ export const selfServePlans: SelfServePlan[] = catalog.plans
     ...("licenseLimitsUrl" in plan && plan.licenseLimitsUrl
       ? { licenseLimitsUrl: plan.licenseLimitsUrl }
       : {}),
+    ...(plan.price === 0 ? { soloIdentity: true } : {}),
   }));
 
 export const enterprisePlan = catalog.plans.find((plan) => plan.id === "enterprise")!;
@@ -64,6 +67,14 @@ export const addOns = catalog.addOns.map((addOn) => ({
   ...addOn,
   priceLabel: `${usd(addOn.price)} / month`,
 }));
+
+/** HAPI Identity at the solo price: bought alone by Solo Builder and Solo Runner, one per account. */
+const identityAddOn = catalog.addOns.find((addOn) => addOn.id === "identity") as
+  | ((typeof catalog.addOns)[number] & { solo?: { price: number } })
+  | undefined;
+export const soloIdentityOffer = identityAddOn?.solo
+  ? { name: identityAddOn.name, price: identityAddOn.solo.price, priceLabel: `${usd(identityAddOn.solo.price)} / month` }
+  : null;
 
 export const enterpriseBundle = {
   ...catalog.enterpriseBundle,
@@ -119,13 +130,13 @@ export const pricingFaqs = [
       "No. Paid plans include unlimited users, agents, and MCP servers. You pay for capabilities and requests, so tool design stays an architecture decision, not an invoice decision.",
   },
   {
-    question: "What does the self-managed Free plan cover?",
+    question: "What does Solo Builder (self-managed, free) cover?",
     answer:
       "Running HAPI yourself at no cost, with engine caps that throttle bursts. Production use is bounded by section 11 (Production and Commercial Use Limitations) of the HAPI LICENSE, for example organizations above 25 employees or more than 10 active agents need a commercial license.",
   },
   {
     question: "How do plugin add-ons work?",
-    answer: `Identity, Interoperability, and Intelligence can be added to any paid plan at list price. Their operations draw from the same request allowance at their weight. The Enterprise Bundle includes all three at ${catalog.enterpriseBundle.discountPercent}% off.`,
+    answer: `Identity, Interoperability, and Intelligence can be added to any paid plan at list price. Their operations draw from the same request allowance at their weight. The Enterprise Bundle includes all three at ${catalog.enterpriseBundle.discountPercent}% off.${soloIdentityOffer ? ` Solo Builder and Solo Runner can add ${soloIdentityOffer.name} alone for ${usd(soloIdentityOffer.price)} a month, one per billing account.` : ""}`,
   },
   {
     question: "What happens when capacity is reached?",
@@ -134,6 +145,6 @@ export const pricingFaqs = [
   {
     question: "Can I use HAPI without creating an account?",
     answer:
-      "Yes. Self-managed Free HAPI runs through npm/Bun, native binaries, and Docker with no account. runMCP Free runs one MCP at a time without operating anything yourself.",
+      "Yes. Solo Builder runs HAPI yourself through npm/Bun, native binaries, and Docker with no account. Solo Runner runs one MCP at a time on runMCP, for one person, without operating anything yourself.",
   },
 ];
