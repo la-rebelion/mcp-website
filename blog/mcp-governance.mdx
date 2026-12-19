@@ -1,0 +1,308 @@
+---
+title: "MCP Governance: 7 Pain Points of Managing MCP Servers at Scale"
+description: "One MCP server is a prototype. Fifty are an attack surface. The seven pain points of managing MCP servers at scale (attribution, over-privilege, shadow servers, tool mutation, audit gaps, kill switches, and token spend) and what a governed MCP control plane does about each."
+authors: [adrian]
+tags: [mcp, security, mcp-gateway, mcp-registry, zero-trust, platform-engineering, best-practices]
+keywords:
+  - mcp governance
+  - managing mcp servers
+  - mcp security
+  - mcp control plane
+  - mcp gateway
+  - mcp registry
+  - shadow mcp servers
+  - mcp oauth
+  - mcp audit trail
+  - mcp kill switch
+  - mcp token cost
+  - enterprise ai governance
+date: 2026-12-18T00:00:00Z
+image: /img/blog/mcp-governance.png
+---
+
+import Head from '@docusaurus/Head';
+
+export const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is MCP governance?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "MCP governance is the set of controls that decide which Model Context Protocol servers may run, who may call their tools, with what permissions, under which audit trail, and how access is revoked. It moves enforcement out of individual AI client configurations into shared infrastructure: a registry, an authority or gateway, identity, and observability."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What are the main pain points of managing multiple MCP servers?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The seven recurring pain points are: the attribution gap (shared service accounts hide who acted), over-privileged all-or-nothing access, shadow MCP servers and sprawl, tool mutation and supply-chain risk, fragmented audit trails and data leakage, the missing kill switch, and unpredictable token spend from verbose tool schemas."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do you attribute MCP tool calls to individual users?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Use per-user OAuth instead of shared service accounts. Each MCP client signs in on behalf of a person, and the MCP server calls the upstream API with that person's own delegated token. The upstream system then records the real user, and applies that user's own permissions, instead of a generic integration account."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is a shadow MCP server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A shadow MCP server is an MCP server that runs outside the organization's inventory and review process, often a local or AI-generated server that points at staging or production data. Security teams cannot see who owns it, which data it touches, or which credentials it holds, so it cannot be audited or revoked."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do you revoke MCP access during an incident?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "You need a central choke point that every MCP server depends on. When servers must periodically renew short-lived credentials from an authority, revoking the server or its realm at the authority stops it within a known, bounded window, without hunting down every agent configuration that points at it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why do MCP servers increase LLM token costs?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Most MCP clients load every tool schema into the model's context on every request. Connect a few servers with dozens of tools each and the schemas alone can consume thousands of tokens before the user's question is read. Deferred tool search and capability-based discovery load only the tools relevant to the current task."
+      }
+    }
+  ]
+};
+
+<Head>
+  <script type="application/ld+json">
+    {JSON.stringify(faqJsonLd)}
+  </script>
+</Head>
+
+**One MCP server is a prototype. Fifty MCP servers are an attack surface.**
+
+The first MCP server in an organization is almost always a success story. Somebody connects an agent to the CRM, asks a question in plain language, and gets an answer from live data.
+
+The fiftieth MCP server is a different conversation.
+
+Nobody is quite sure who built it. Nobody knows which credentials it holds. And when the security team asks *"who deleted those records?"*, the logs answer: `svc-ai-integration`.
+
+<!-- truncate -->
+
+That is the moment MCP stops being a developer tool and becomes a governance problem.
+
+This post names the seven pain points that show up when teams move from one MCP server to dozens or hundreds, and describes what a governed setup does about each one. It builds on the [MCP Multiplication Tax](/mcp-multiplication-tax), which covered the *ownership* cost of MCP sprawl. This one covers the *control* cost.
+
+---
+
+## What is MCP governance?
+
+**MCP governance is the set of controls that decide which MCP servers may run, who may call their tools, with what permissions, under which audit trail, and how access is revoked.**
+
+Without governance, each of those decisions lives in a different place: a JSON file on a laptop, an API key in an environment variable, a server somebody deployed on a Friday.
+
+With governance, they live in shared infrastructure that the platform team owns.
+
+Treat MCP the way you already treat APIs and identity: as a perimeter, not as a plugin.
+
+---
+
+## Pain point 1: The attribution gap
+
+**The attribution gap is what happens when AI agents call tools through a shared service account instead of the identity of the person who asked.**
+
+It is the most common MCP shortcut, because it is the easiest one.
+
+One API key. One integration user. Every agent, every employee, every workflow goes through it.
+
+Then an agent exports a customer list, or closes forty tickets, or issues a refund. The audit log shows the service account. It does not show the person.
+
+For SOX, GDPR, HIPAA, or a plain internal investigation, that is not an audit trail. It is a shrug.
+
+**What good looks like:** every tool call carries the identity of a real person, all the way to the system of record.
+
+**How HAPI approaches it:** HAPI MCP servers can run with per-user OAuth. Each server gets its own OAuth realm. MCP clients such as Claude or ChatGPT register through Dynamic Client Registration or Client ID Metadata Documents, and the user signs in and consents. The server then calls your API with *that user's* upstream grant, never with a shared key. Your API's own logs show the person who acted. ([3-legged OAuth for MCP apps](/mcp-with-no-shadows/3-legged-oauth-mcp-apps) walks through the flow.)
+
+---
+
+## Pain point 2: Over-privileged, all-or-nothing access
+
+**Over-privileged MCP access means an agent can reach more tools, or more data, than the person driving it should.**
+
+It usually happens for one of two reasons.
+
+First, the server exposes everything. A "read the CRM" integration quietly includes `delete_contact` and `bulk_update`, because the generated server wrapped every endpoint.
+
+Second, the server holds credentials that are more powerful than the user. The service account is an admin. So is every agent that borrows it.
+
+**What good looks like:** least privilege at two layers. Expose only the operations a use case needs, and make every call run with permissions no broader than the user's own.
+
+**How HAPI approaches it:** tools are derived from your OpenAPI contract, so you choose which operations become tools when you deploy, instead of auditing generated code to find out. Because calls carry the user's own delegated token, the upstream API keeps enforcing the permissions it already enforces: an agent cannot do what its user cannot do. Read-only and destructive operations are marked with MCP tool hints. With the [capability graph](/jev-mcp-capability-graph-for-agentic-workflows), operations can also declare their effects and require confirmation before a mutation.
+
+---
+
+## Pain point 3: Shadow MCP servers and sprawl
+
+**A shadow MCP server is one that runs outside the organization's inventory: unreviewed, unowned, and often pointed at production data.**
+
+Shadow servers are not a sign of bad engineers. They are a sign of high demand and slow approval paths.
+
+An engineer needs an agent to reach a system, so they ask an AI assistant to generate an MCP server. It works. It ships. It never makes it into any catalog.
+
+Multiply that across teams, and the security team can no longer answer three basic questions: *What is running? Who owns it? What data does it touch?*
+
+**What good looks like:** a paved road that is faster than the shadow path. Make the approved way the easy way, and keep an inventory of everything on it.
+
+**How HAPI approaches it:** HAPI turns an existing OpenAPI document into an MCP server with one command, so there is no second implementation to hide. Deployed servers live in an organization-scoped console with owners, roles, and a resource inventory. The [Registry and Connect Authority](/mcp-registry-connect-authority) model makes registration the condition for running, not an afterthought. ([Shadow MCP Servers](/mcp-with-no-shadows/shadow-mcp-servers) covers detection and prevention in depth.)
+
+---
+
+## Pain point 4: Tool mutation and supply-chain risk
+
+**Tool mutation is when an MCP server's tools, descriptions, or behavior change after you approved it.**
+
+Sometimes it is malicious: a "rug pull", where a third-party server ships a harmless version, gets approved, then changes a tool description to smuggle instructions into the model's context. ([Prompt injection through MCP](/mcp-threats-prompt-injection) shows how small that change can be.)
+
+Sometimes it is just drift: an unpinned dependency, a new release, a tool that used to take an ID and now takes a query.
+
+Either way, the thing you reviewed is no longer the thing that runs.
+
+**What good looks like:** pinned, verified versions; a change to the tool surface that is visible and reviewable; and a supply chain you can name.
+
+**How HAPI approaches it:** a HAPI server's tools are computed from the API contract, so the tool surface changes only when the contract changes, and the contract is already versioned and reviewed. Runtime artifacts come from a pinned, digest-verified catalog, and a redeploy keeps the version that was approved instead of drifting to "latest". Licenses and entitlements are signed and verified at runtime.
+
+---
+
+## Pain point 5: Fragmented audit trails and data leakage
+
+**MCP audit fragmentation is when every server logs in its own format, in its own place, or not at all.**
+
+A single agent task can chain five tool calls across three servers. Reconstructing what happened means stitching together logs that were never designed to be stitched together.
+
+Worse, chained calls move data. A customer record read by one tool becomes context for the next prompt, and then input to a tool on a different server. Without checks at those boundaries, PII, PHI, or proprietary data can travel somewhere it should not.
+
+**What good looks like:** one structured trail of who, which agent, which tool, what outcome, plus data-handling controls on the payloads that cross boundaries.
+
+**How HAPI approaches it:** the authority records the control-plane events that matter: realms created, clients and grants issued, deployments enrolled, access revoked. Because tool calls are real API calls made with real user identities, your existing API gateway and SIEM logs stay meaningful, so you don't need a separate MCP log pipeline to learn who did what. Upstream credentials stay on the server. They never reach the model, the browser, or the prompt.
+
+---
+
+## Pain point 6: The missing kill switch
+
+**An MCP kill switch is the ability to stop a server, a client, or an entire organization's AI access from one place, quickly, with a known worst-case delay.**
+
+Most MCP setups don't have one.
+
+When an incident starts, revoking access means finding every agent config, every laptop, every deployed server that holds the leaked key. That is a search, not a switch.
+
+**What good looks like:** every server depends on short-lived credentials from a central authority, so revoking at the authority stops the server within a bounded window, even if nobody can reach the server itself.
+
+**How HAPI approaches it:** a HAPI server in joined mode renews short-lived control tokens and attestations from the authority. Disable a route, remove a deployment, or retire a realm, and the server stops answering within minutes, not "whenever someone notices". A scheduled revocation sweep catches anything left behind. The retired realm is kept for audit, not deleted. ([Stateless MCP Servers the Enterprise Way](/stateless-mcp-servers-the-enterprise-way) explains why the server itself holds no state worth stealing.)
+
+---
+
+## Pain point 7: Unpredictable token spend
+
+**MCP token bloat is the cost of loading every tool schema from every connected server into the model's context on every request.**
+
+Connect four servers with forty tools each, and the model reads 160 tool definitions before it reads the user's question. You pay for those tokens on every turn. Tool-selection accuracy also drops as the list grows.
+
+Nobody sees this on a per-server basis. It shows up as a model bill that grows faster than usage.
+
+**What good looks like:** agents load the tools a task needs, when it needs them, and the platform can see and cap consumption.
+
+**How HAPI approaches it:** HAPI supports deferred tool search, so a client discovers relevant tools on demand instead of loading the whole catalog up front. The capability graph goes further: it plans over what operations *do*, not just what they are called. Request quotas are enforced per license. ([How to scale MCP to thousands of tools without destroying your budget](/mcp-at-scale/how-to-scale-mcp-to-thousands-of-tools-without-distroying-budget) has the numbers.)
+
+---
+
+## The six pillars of a governed MCP estate
+
+Mature MCP governance moves enforcement out of individual client configs into shared infrastructure. In practice, that comes down to six pillars:
+
+| Governance pillar | What it does | Pain points it addresses |
+| :--- | :--- | :--- |
+| **Central registry** | Catalogs every approved MCP server with owner, version pin, and risk tier; unregistered servers don't run. | Shadow servers, tool mutation |
+| **Authority / control plane** | Issues short-lived credentials, enrolls deployments, and revokes them from one place. | Kill switch, sprawl |
+| **Identity and fine-grained auth** | Maps every call to a human and a client through OAuth 2.1 and delegated, scoped tokens. | Attribution, over-privilege |
+| **Action and data guardrails** | Requires confirmation for high-impact mutations; inspects payloads for sensitive data and injection. | Over-privilege, data leakage |
+| **Supply-chain controls** | Pins verified versions and makes changes to the tool surface reviewable. | Tool mutation |
+| **Observability and FinOps** | One structured trail of who, which tool, and what outcome, plus consumption visibility and caps. | Audit gaps, token spend |
+
+A gateway alone covers one or two of these. That is why we argue that [a registry plus a connect authority beats a gateway](/mcp-registry-connect-authority/why-a-registry+connect-authority-beats-a-gateway).
+
+---
+
+## How to pitch MCP governance to a CIO
+
+Don't frame MCP as a developer toy. Frame it as **the action layer that connects enterprise AI to the systems of record**.
+
+> **The pitch:** *"MCP lets our AI move from answering questions to taking actions in our ERP, CRM, and data stack. Without a control plane, every new server multiplies our security, compliance, and cost exposure. A governed MCP setup lets teams ship agent workflows quickly, while IT gets one place for identity, least privilege, auditability, and a kill switch."*
+
+Four arguments carry that pitch:
+
+1. **ROI without re-platforming.** Existing APIs become governed AI capabilities. There are no new point-to-point integrations per model or per agent.
+2. **Bounded freedom instead of shadow AI.** A self-service, pre-approved catalog beats a policy that says "don't".
+3. **Auditability by design.** Tool calls trace back to real people, under the permissions those people already have.
+4. **Cost you can see.** Central routing shows which agents and tools consume what, before the invoice does.
+
+### A three-step rollout
+
+1. **Discover and inventory.** Find the MCP servers and agent-to-tool connections that already exist. Assume there are more than anyone thinks.
+2. **Enforce identity and central enrollment.** Move high-value systems to per-user OAuth and to servers that depend on the authority for their credentials.
+3. **Add guardrails and FinOps.** Gate destructive and external actions behind confirmation, and track consumption per team.
+
+---
+
+## Start from the contract, not from a new server
+
+Most of these pain points share a root cause: every MCP server is its own implementation, with its own credentials, its own logs, and its own release cycle.
+
+Start from the API contract you already govern, and most of the controls come with it:
+
+```bash
+hapi serve --specs ./openapi.yaml --url https://api.internal.example.com --headless
+```
+
+The identity, scopes, and permissions your API already enforces stay in force. The tool surface is the contract you already review. And there is one fewer codebase to inventory, patch, and revoke.
+
+**Governance gets easier when there is less to govern.**
+
+## Frequently Asked Questions
+
+<details>
+<summary><strong>What is MCP governance?</strong></summary>
+MCP governance is the set of controls that decide which Model Context Protocol servers may run, who may call their tools, with what permissions, under which audit trail, and how access is revoked. It moves enforcement out of individual AI client configurations into shared infrastructure: a registry, an authority or gateway, identity, and observability.
+</details>
+
+<details>
+<summary><strong>What are the main pain points of managing multiple MCP servers?</strong></summary>
+The seven recurring pain points are: the attribution gap (shared service accounts hide who acted), over-privileged all-or-nothing access, shadow MCP servers and sprawl, tool mutation and supply-chain risk, fragmented audit trails and data leakage, the missing kill switch, and unpredictable token spend from verbose tool schemas.
+</details>
+
+<details>
+<summary><strong>How do you attribute MCP tool calls to individual users?</strong></summary>
+Use per-user OAuth instead of shared service accounts. Each MCP client signs in on behalf of a person, and the MCP server calls the upstream API with that person's own delegated token. The upstream system then records the real user, and applies that user's own permissions, instead of a generic integration account.
+</details>
+
+<details>
+<summary><strong>What is a shadow MCP server?</strong></summary>
+A shadow MCP server is an MCP server that runs outside the organization's inventory and review process, often a local or AI-generated server that points at staging or production data. Security teams cannot see who owns it, which data it touches, or which credentials it holds, so it cannot be audited or revoked.
+</details>
+
+<details>
+<summary><strong>How do you revoke MCP access during an incident?</strong></summary>
+You need a central choke point that every MCP server depends on. When servers must periodically renew short-lived credentials from an authority, revoking the server or its realm at the authority stops it within a known, bounded window, without hunting down every agent configuration that points at it.
+</details>
+
+<details>
+<summary><strong>Why do MCP servers increase LLM token costs?</strong></summary>
+Most MCP clients load every tool schema into the model's context on every request. Connect a few servers with dozens of tools each and the schemas alone can consume thousands of tokens before the user's question is read. Deferred tool search and capability-based discovery load only the tools relevant to the current task.
+</details>
+
+---
+
+**Govern the contract, not a pile of servers.** Run `hapi serve --specs <your-openapi-spec> --headless` against an API you already own, then read [Introducing MCP Governance: An Ops Guide to the Connect Authority](/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority) to see how registration, per-user OAuth, and revocation fit together in production.
