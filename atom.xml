@@ -2,131 +2,357 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
     <id>https://mcp.com.ai</id>
     <title>The control plane for MCP in real environments Blog</title>
-    <updated>2026-10-07T00:00:00.000Z</updated>
+    <updated>2026-12-18T00:00:00.000Z</updated>
     <generator>https://github.com/jpmonette/feed</generator>
     <link rel="alternate" href="https://mcp.com.ai"/>
     <subtitle>The control plane for MCP in real environments Blog</subtitle>
     <icon>https://mcp.com.ai/img/favicon.ico</icon>
     <entry>
-        <title type="html"><![CDATA[Ask, Plan, Act: Agent Roles That Decide What Your MCP Agent May Do]]></title>
-        <id>https://mcp.com.ai/orca/ask-plan-act-agent-roles-mcp-vscode</id>
-        <link href="https://mcp.com.ai/orca/ask-plan-act-agent-roles-mcp-vscode"/>
-        <updated>2026-10-07T00:00:00.000Z</updated>
-        <summary type="html"><![CDATA[OrcA's Ask, Plan and Act roles control what an AI agent may do with your MCP servers: explore safely, review a plan, then act. Learn why roles matter even with a capability graph, and when to use each one.]]></summary>
+        <title type="html"><![CDATA[MCP Governance: 7 Pain Points of Managing MCP Servers at Scale]]></title>
+        <id>https://mcp.com.ai/mcp-governance</id>
+        <link href="https://mcp.com.ai/mcp-governance"/>
+        <updated>2026-12-18T00:00:00.000Z</updated>
+        <summary type="html"><![CDATA[One MCP server is a prototype. Fifty are an attack surface. The seven pain points of managing MCP servers at scale (attribution, over-privilege, shadow servers, tool mutation, audit gaps, kill switches, and token spend) and what a governed MCP control plane does about each.]]></summary>
         <content type="html"><![CDATA[
-<p><strong>An AI agent with access to your API can read data and change it. The question is not whether it <em>can</em> do something, but whether it <em>should, right now</em>.</strong> OrcA answers that with three roles: <strong>Ask</strong>, <strong>Plan</strong> and <strong>Act</strong>. You choose how much the agent may do in each conversation, and OrcA enforces it in the tools the model receives, not only in its instructions.</p>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="tldr">TL;DR<a href="https://mcp.com.ai/orca/ask-plan-act-agent-roles-mcp-vscode#tldr" class="hash-link" aria-label="Direct link to TL;DR" title="Direct link to TL;DR" translate="no">​</a></h2>
-<ul>
-<li class=""><strong>Ask:</strong> the agent explores and answers with read-only tools. Nothing can change.</li>
-<li class=""><strong>Plan:</strong> the agent investigates, uses capability planning, and ends with a numbered plan for you to review. Nothing can change.</li>
-<li class=""><strong>Act:</strong> the agent gets every tool. Changes still ask for your approval by default.</li>
-<li class=""><strong>Enforced, not suggested:</strong> in Ask and Plan, tools that change data are never sent to the model, so it cannot call them.</li>
-<li class=""><strong>Works with any MCP server</strong>, and gets better with a HAPI capability graph.</li>
-<li class=""><strong>Available since OrcA 0.5</strong>, in the Chat header and the Harness tab.</li>
-</ul>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-problem-one-mode-for-every-intention">The problem: one mode for every intention<a href="https://mcp.com.ai/orca/ask-plan-act-agent-roles-mcp-vscode#the-problem-one-mode-for-every-intention" class="hash-link" aria-label="Direct link to The problem: one mode for every intention" title="Direct link to The problem: one mode for every intention" translate="no">​</a></h2>
-<p>People talk to an assistant with different intentions, often in the same conversation:</p>
+<p><strong>One MCP server is a prototype. Fifty MCP servers are an attack surface.</strong></p>
+<p>The first MCP server in an organization is almost always a success story. Somebody connects an agent to the CRM, asks a question in plain language, and gets an answer from live data.</p>
+<p>The fiftieth MCP server is a different conversation.</p>
+<p>Nobody is quite sure who built it. Nobody knows which credentials it holds. And when the security team asks <em>"who deleted those records?"</em>, the logs answer: <code>svc-ai-integration</code>.</p>
+<p>That is the moment MCP stops being a developer tool and becomes a governance problem.</p>
+<p>This post names the seven pain points that show up when teams move from one MCP server to dozens or hundreds, and describes what a governed setup does about each one. It builds on the <a class="" href="https://mcp.com.ai/mcp-multiplication-tax">MCP Multiplication Tax</a>, which covered the <em>ownership</em> cost of MCP sprawl. This one covers the <em>control</em> cost.</p>
+<hr>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="what-is-mcp-governance">What is MCP governance?<a href="https://mcp.com.ai/mcp-governance#what-is-mcp-governance" class="hash-link" aria-label="Direct link to What is MCP governance?" title="Direct link to What is MCP governance?" translate="no">​</a></h2>
+<p><strong>MCP governance is the set of controls that decide which MCP servers may run, who may call their tools, with what permissions, under which audit trail, and how access is revoked.</strong></p>
+<p>Without governance, each of those decisions lives in a different place: a JSON file on a laptop, an API key in an environment variable, a server somebody deployed on a Friday.</p>
+<p>With governance, they live in shared infrastructure that the platform team owns.</p>
+<p>Treat MCP the way you already treat APIs and identity: as a perimeter, not as a plugin.</p>
+<hr>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="pain-point-1-the-attribution-gap">Pain point 1: The attribution gap<a href="https://mcp.com.ai/mcp-governance#pain-point-1-the-attribution-gap" class="hash-link" aria-label="Direct link to Pain point 1: The attribution gap" title="Direct link to Pain point 1: The attribution gap" translate="no">​</a></h2>
+<p><strong>The attribution gap is what happens when AI agents call tools through a shared service account instead of the identity of the person who asked.</strong></p>
+<p>It is the most common MCP shortcut, because it is the easiest one.</p>
+<p>One API key. One integration user. Every agent, every employee, every workflow goes through it.</p>
+<p>Then an agent exports a customer list, or closes forty tickets, or issues a refund. The audit log shows the service account. It does not show the person.</p>
+<p>For SOX, GDPR, HIPAA, or a plain internal investigation, that is not an audit trail. It is a shrug.</p>
+<p><strong>What good looks like:</strong> every tool call carries the identity of a real person, all the way to the system of record.</p>
+<p><strong>How HAPI approaches it:</strong> HAPI MCP servers can run with per-user OAuth. Each server gets its own OAuth realm. MCP clients such as Claude or ChatGPT register through Dynamic Client Registration or Client ID Metadata Documents, and the user signs in and consents. The server then calls your API with <em>that user's</em> upstream grant, never with a shared key. Your API's own logs show the person who acted. (<a class="" href="https://mcp.com.ai/mcp-with-no-shadows/3-legged-oauth-mcp-apps">3-legged OAuth for MCP apps</a> walks through the flow.)</p>
+<hr>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="pain-point-2-over-privileged-all-or-nothing-access">Pain point 2: Over-privileged, all-or-nothing access<a href="https://mcp.com.ai/mcp-governance#pain-point-2-over-privileged-all-or-nothing-access" class="hash-link" aria-label="Direct link to Pain point 2: Over-privileged, all-or-nothing access" title="Direct link to Pain point 2: Over-privileged, all-or-nothing access" translate="no">​</a></h2>
+<p><strong>Over-privileged MCP access means an agent can reach more tools, or more data, than the person driving it should.</strong></p>
+<p>It usually happens for one of two reasons.</p>
+<p>First, the server exposes everything. A "read the CRM" integration quietly includes <code>delete_contact</code> and <code>bulk_update</code>, because the generated server wrapped every endpoint.</p>
+<p>Second, the server holds credentials that are more powerful than the user. The service account is an admin. So is every agent that borrows it.</p>
+<p><strong>What good looks like:</strong> least privilege at two layers. Expose only the operations a use case needs, and make every call run with permissions no broader than the user's own.</p>
+<p><strong>How HAPI approaches it:</strong> tools are derived from your OpenAPI contract, so you choose which operations become tools when you deploy, instead of auditing generated code to find out. Because calls carry the user's own delegated token, the upstream API keeps enforcing the permissions it already enforces: an agent cannot do what its user cannot do. Read-only and destructive operations are marked with MCP tool hints. With the <a class="" href="https://mcp.com.ai/jev-mcp-capability-graph-for-agentic-workflows">capability graph</a>, operations can also declare their effects and require confirmation before a mutation.</p>
+<hr>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="pain-point-3-shadow-mcp-servers-and-sprawl">Pain point 3: Shadow MCP servers and sprawl<a href="https://mcp.com.ai/mcp-governance#pain-point-3-shadow-mcp-servers-and-sprawl" class="hash-link" aria-label="Direct link to Pain point 3: Shadow MCP servers and sprawl" title="Direct link to Pain point 3: Shadow MCP servers and sprawl" translate="no">​</a></h2>
+<p><strong>A shadow MCP server is one that runs outside the organization's inventory: unreviewed, unowned, and often pointed at production data.</strong></p>
+<p>Shadow servers are not a sign of bad engineers. They are a sign of high demand and slow approval paths.</p>
+<p>An engineer needs an agent to reach a system, so they ask an AI assistant to generate an MCP server. It works. It ships. It never makes it into any catalog.</p>
+<p>Multiply that across teams, and the security team can no longer answer three basic questions: <em>What is running? Who owns it? What data does it touch?</em></p>
+<p><strong>What good looks like:</strong> a paved road that is faster than the shadow path. Make the approved way the easy way, and keep an inventory of everything on it.</p>
+<p><strong>How HAPI approaches it:</strong> HAPI turns an existing OpenAPI document into an MCP server with one command, so there is no second implementation to hide. Deployed servers live in an organization-scoped console with owners, roles, and a resource inventory. The <a class="" href="https://mcp.com.ai/mcp-registry-connect-authority">Registry and Connect Authority</a> model makes registration the condition for running, not an afterthought. (<a class="" href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers">Shadow MCP Servers</a> covers detection and prevention in depth.)</p>
+<hr>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="pain-point-4-tool-mutation-and-supply-chain-risk">Pain point 4: Tool mutation and supply-chain risk<a href="https://mcp.com.ai/mcp-governance#pain-point-4-tool-mutation-and-supply-chain-risk" class="hash-link" aria-label="Direct link to Pain point 4: Tool mutation and supply-chain risk" title="Direct link to Pain point 4: Tool mutation and supply-chain risk" translate="no">​</a></h2>
+<p><strong>Tool mutation is when an MCP server's tools, descriptions, or behavior change after you approved it.</strong></p>
+<p>Sometimes it is malicious: a "rug pull", where a third-party server ships a harmless version, gets approved, then changes a tool description to smuggle instructions into the model's context. (<a class="" href="https://mcp.com.ai/mcp-threats-prompt-injection">Prompt injection through MCP</a> shows how small that change can be.)</p>
+<p>Sometimes it is just drift: an unpinned dependency, a new release, a tool that used to take an ID and now takes a query.</p>
+<p>Either way, the thing you reviewed is no longer the thing that runs.</p>
+<p><strong>What good looks like:</strong> pinned, verified versions; a change to the tool surface that is visible and reviewable; and a supply chain you can name.</p>
+<p><strong>How HAPI approaches it:</strong> a HAPI server's tools are computed from the API contract, so the tool surface changes only when the contract changes, and the contract is already versioned and reviewed. Runtime artifacts come from a pinned, digest-verified catalog, and a redeploy keeps the version that was approved instead of drifting to "latest". Licenses and entitlements are signed and verified at runtime.</p>
+<hr>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="pain-point-5-fragmented-audit-trails-and-data-leakage">Pain point 5: Fragmented audit trails and data leakage<a href="https://mcp.com.ai/mcp-governance#pain-point-5-fragmented-audit-trails-and-data-leakage" class="hash-link" aria-label="Direct link to Pain point 5: Fragmented audit trails and data leakage" title="Direct link to Pain point 5: Fragmented audit trails and data leakage" translate="no">​</a></h2>
+<p><strong>MCP audit fragmentation is when every server logs in its own format, in its own place, or not at all.</strong></p>
+<p>A single agent task can chain five tool calls across three servers. Reconstructing what happened means stitching together logs that were never designed to be stitched together.</p>
+<p>Worse, chained calls move data. A customer record read by one tool becomes context for the next prompt, and then input to a tool on a different server. Without checks at those boundaries, PII, PHI, or proprietary data can travel somewhere it should not.</p>
+<p><strong>What good looks like:</strong> one structured trail of who, which agent, which tool, what outcome, plus data-handling controls on the payloads that cross boundaries.</p>
+<p><strong>How HAPI approaches it:</strong> the authority records the control-plane events that matter: realms created, clients and grants issued, deployments enrolled, access revoked. Because tool calls are real API calls made with real user identities, your existing API gateway and SIEM logs stay meaningful, so you don't need a separate MCP log pipeline to learn who did what. Upstream credentials stay on the server. They never reach the model, the browser, or the prompt.</p>
+<hr>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="pain-point-6-the-missing-kill-switch">Pain point 6: The missing kill switch<a href="https://mcp.com.ai/mcp-governance#pain-point-6-the-missing-kill-switch" class="hash-link" aria-label="Direct link to Pain point 6: The missing kill switch" title="Direct link to Pain point 6: The missing kill switch" translate="no">​</a></h2>
+<p><strong>An MCP kill switch is the ability to stop a server, a client, or an entire organization's AI access from one place, quickly, with a known worst-case delay.</strong></p>
+<p>Most MCP setups don't have one.</p>
+<p>When an incident starts, revoking access means finding every agent config, every laptop, every deployed server that holds the leaked key. That is a search, not a switch.</p>
+<p><strong>What good looks like:</strong> every server depends on short-lived credentials from a central authority, so revoking at the authority stops the server within a bounded window, even if nobody can reach the server itself.</p>
+<p><strong>How HAPI approaches it:</strong> a HAPI server in joined mode renews short-lived control tokens and attestations from the authority. Disable a route, remove a deployment, or retire a realm, and the server stops answering within minutes, not "whenever someone notices". A scheduled revocation sweep catches anything left behind. The retired realm is kept for audit, not deleted. (<a class="" href="https://mcp.com.ai/stateless-mcp-servers-the-enterprise-way">Stateless MCP Servers the Enterprise Way</a> explains why the server itself holds no state worth stealing.)</p>
+<hr>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="pain-point-7-unpredictable-token-spend">Pain point 7: Unpredictable token spend<a href="https://mcp.com.ai/mcp-governance#pain-point-7-unpredictable-token-spend" class="hash-link" aria-label="Direct link to Pain point 7: Unpredictable token spend" title="Direct link to Pain point 7: Unpredictable token spend" translate="no">​</a></h2>
+<p><strong>MCP token bloat is the cost of loading every tool schema from every connected server into the model's context on every request.</strong></p>
+<p>Connect four servers with forty tools each, and the model reads 160 tool definitions before it reads the user's question. You pay for those tokens on every turn. Tool-selection accuracy also drops as the list grows.</p>
+<p>Nobody sees this on a per-server basis. It shows up as a model bill that grows faster than usage.</p>
+<p><strong>What good looks like:</strong> agents load the tools a task needs, when it needs them, and the platform can see and cap consumption.</p>
+<p><strong>How HAPI approaches it:</strong> HAPI supports deferred tool search, so a client discovers relevant tools on demand instead of loading the whole catalog up front. The capability graph goes further: it plans over what operations <em>do</em>, not just what they are called. Request quotas are enforced per license. (<a class="" href="https://mcp.com.ai/mcp-at-scale/how-to-scale-mcp-to-thousands-of-tools-without-distroying-budget">How to scale MCP to thousands of tools without destroying your budget</a> has the numbers.)</p>
+<hr>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-six-pillars-of-a-governed-mcp-estate">The six pillars of a governed MCP estate<a href="https://mcp.com.ai/mcp-governance#the-six-pillars-of-a-governed-mcp-estate" class="hash-link" aria-label="Direct link to The six pillars of a governed MCP estate" title="Direct link to The six pillars of a governed MCP estate" translate="no">​</a></h2>
+<p>Mature MCP governance moves enforcement out of individual client configs into shared infrastructure. In practice, that comes down to six pillars:</p>
+<table><thead><tr><th style="text-align:left">Governance pillar</th><th style="text-align:left">What it does</th><th style="text-align:left">Pain points it addresses</th></tr></thead><tbody><tr><td style="text-align:left"><strong>Central registry</strong></td><td style="text-align:left">Catalogs every approved MCP server with owner, version pin, and risk tier; unregistered servers don't run.</td><td style="text-align:left">Shadow servers, tool mutation</td></tr><tr><td style="text-align:left"><strong>Authority / control plane</strong></td><td style="text-align:left">Issues short-lived credentials, enrolls deployments, and revokes them from one place.</td><td style="text-align:left">Kill switch, sprawl</td></tr><tr><td style="text-align:left"><strong>Identity and fine-grained auth</strong></td><td style="text-align:left">Maps every call to a human and a client through OAuth 2.1 and delegated, scoped tokens.</td><td style="text-align:left">Attribution, over-privilege</td></tr><tr><td style="text-align:left"><strong>Action and data guardrails</strong></td><td style="text-align:left">Requires confirmation for high-impact mutations; inspects payloads for sensitive data and injection.</td><td style="text-align:left">Over-privilege, data leakage</td></tr><tr><td style="text-align:left"><strong>Supply-chain controls</strong></td><td style="text-align:left">Pins verified versions and makes changes to the tool surface reviewable.</td><td style="text-align:left">Tool mutation</td></tr><tr><td style="text-align:left"><strong>Observability and FinOps</strong></td><td style="text-align:left">One structured trail of who, which tool, and what outcome, plus consumption visibility and caps.</td><td style="text-align:left">Audit gaps, token spend</td></tr></tbody></table>
+<p>A gateway alone covers one or two of these. That is why we argue that <a class="" href="https://mcp.com.ai/mcp-registry-connect-authority/why-a-registry+connect-authority-beats-a-gateway">a registry plus a connect authority beats a gateway</a>.</p>
+<hr>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="how-to-pitch-mcp-governance-to-a-cio">How to pitch MCP governance to a CIO<a href="https://mcp.com.ai/mcp-governance#how-to-pitch-mcp-governance-to-a-cio" class="hash-link" aria-label="Direct link to How to pitch MCP governance to a CIO" title="Direct link to How to pitch MCP governance to a CIO" translate="no">​</a></h2>
+<p>Don't frame MCP as a developer toy. Frame it as <strong>the action layer that connects enterprise AI to the systems of record</strong>.</p>
+<blockquote>
+<p><strong>The pitch:</strong> <em>"MCP lets our AI move from answering questions to taking actions in our ERP, CRM, and data stack. Without a control plane, every new server multiplies our security, compliance, and cost exposure. A governed MCP setup lets teams ship agent workflows quickly, while IT gets one place for identity, least privilege, auditability, and a kill switch."</em></p>
+</blockquote>
+<p>Four arguments carry that pitch:</p>
 <ol>
-<li class="">"What appointments do I have?" They want an answer.</li>
-<li class="">"How would I move the one on Tuesday?" They want to see what it takes.</li>
-<li class="">"Move it to Friday at 10." They want it done.</li>
+<li class=""><strong>ROI without re-platforming.</strong> Existing APIs become governed AI capabilities. There are no new point-to-point integrations per model or per agent.</li>
+<li class=""><strong>Bounded freedom instead of shadow AI.</strong> A self-service, pre-approved catalog beats a policy that says "don't".</li>
+<li class=""><strong>Auditability by design.</strong> Tool calls trace back to real people, under the permissions those people already have.</li>
+<li class=""><strong>Cost you can see.</strong> Central routing shows which agents and tools consume what, before the invoice does.</li>
 </ol>
-<p>Most chat setups give the model the same tools for all three. If every tool is available, a question can still end in an action: the model "helpfully" reschedules while you were only asking how. Instructions such as "don't change anything unless asked" help, but a model can misread or ignore them.</p>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="an-analogy-the-rule-book-and-the-instructions-at-the-desk">An analogy: the rule book and the instructions at the desk<a href="https://mcp.com.ai/orca/ask-plan-act-agent-roles-mcp-vscode#an-analogy-the-rule-book-and-the-instructions-at-the-desk" class="hash-link" aria-label="Direct link to An analogy: the rule book and the instructions at the desk" title="Direct link to An analogy: the rule book and the instructions at the desk" translate="no">​</a></h2>
-<p>Picture the reception desk of a clinic.</p>
-<ul>
-<li class=""><strong>The capability graph is the clinic's rule book.</strong> "To book, you need an identified patient, a chosen doctor, a chosen time, and the patient's confirmation." It is true for everyone, every day. It describes the API.</li>
-<li class=""><strong>The role is what you tell the assistant at the desk today:</strong>
-<ul>
-<li class=""><strong>Ask:</strong> "Just answer questions. Don't touch the calendar."</li>
-<li class=""><strong>Plan:</strong> "Work out what needs to happen and show me first. Don't touch the calendar yet."</li>
-<li class=""><strong>Act:</strong> "Go ahead and book it." The rule book still applies, and you still approve the changes.</li>
-</ul>
-</li>
-</ul>
-<p>The rule book cannot know whether <em>you</em> want changes today. Only you can, and the role is how you say it.</p>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="why-roles-still-matter-with-a-capability-graph">Why roles still matter with a capability graph<a href="https://mcp.com.ai/orca/ask-plan-act-agent-roles-mcp-vscode#why-roles-still-matter-with-a-capability-graph" class="hash-link" aria-label="Direct link to Why roles still matter with a capability graph" title="Direct link to Why roles still matter with a capability graph" translate="no">​</a></h2>
-<p>The <a class="" href="https://mcp.com.ai/guides/design-openapi-contracts-that-guide-ai-agents">HAPI Capability Graph</a> tells an agent what each operation requires and produces, and computes plans. So why add roles?</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="a-three-step-rollout">A three-step rollout<a href="https://mcp.com.ai/mcp-governance#a-three-step-rollout" class="hash-link" aria-label="Direct link to A three-step rollout" title="Direct link to A three-step rollout" translate="no">​</a></h3>
 <ol>
-<li class=""><strong>The graph advises; it does not prevent.</strong> <code>capability_context</code> and <code>capability_plan</code> are read-only guidance. With every tool loaded, a model can still skip the plan and call the cancellation tool directly. Roles remove that possibility: in Ask and Plan, the model never receives tools that change data.</li>
-<li class=""><strong>Not every server has a graph.</strong> Ask and Plan rely on the standard MCP read-only hint, so they protect any server, including third-party ones.</li>
-<li class=""><strong>The API is the same; your intention changes.</strong> The same contract serves "show me", "plan it" and "do it". The graph describes the API; the role describes the conversation.</li>
-<li class=""><strong>Plans need a human checkpoint.</strong> A computed plan is still a proposal. Plan mode makes the review an explicit step, and <strong>Proceed</strong> turns it into action.</li>
+<li class=""><strong>Discover and inventory.</strong> Find the MCP servers and agent-to-tool connections that already exist. Assume there are more than anyone thinks.</li>
+<li class=""><strong>Enforce identity and central enrollment.</strong> Move high-value systems to per-user OAuth and to servers that depend on the authority for their credentials.</li>
+<li class=""><strong>Add guardrails and FinOps.</strong> Gate destructive and external actions behind confirmation, and track consumption per team.</li>
 </ol>
-<table><thead><tr><th></th><th>Capability graph</th><th>Role</th><th>Approvals</th></tr></thead><tbody><tr><td>Answers</td><td>What does the API need, and in what order?</td><td>What may the agent do right now?</td><td>Should I confirm this specific call?</td></tr><tr><td>Decided by</td><td>The contract author</td><td>You, per conversation</td><td>You, per tool or per workspace</td></tr><tr><td>Enforcement</td><td>Advice to the model</td><td>Tools hidden from the model</td><td>OrcA asks before calling</td></tr></tbody></table>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="what-each-role-does-in-orca">What each role does in OrcA<a href="https://mcp.com.ai/orca/ask-plan-act-agent-roles-mcp-vscode#what-each-role-does-in-orca" class="hash-link" aria-label="Direct link to What each role does in OrcA" title="Direct link to What each role does in OrcA" translate="no">​</a></h2>
-<table><thead><tr><th></th><th>Ask</th><th>Plan</th><th>Act</th></tr></thead><tbody><tr><td>Tools the model receives</td><td>Read-only tools, tool search, <code>capability_context</code> and <code>capability_plan</code></td><td>Same as Ask</td><td>Every tool</td></tr><tr><td>Can it change data?</td><td>No</td><td>No</td><td>Yes, with approval by default</td></tr><tr><td>How it uses the graph</td><td>To explain what an action would need</td><td>To build a plan: goal, steps, missing facts, confirmations</td><td>To follow the plan and re-plan after a failure</td></tr><tr><td>Ends with</td><td>An answer</td><td>A numbered plan and a <strong>Proceed</strong> button</td><td>The result, or the next question</td></tr></tbody></table>
-<p>Three details make roles reliable rather than decorative:</p>
-<ul>
-<li class=""><strong>Hidden everywhere.</strong> A tool a role hides is removed from the request, from the catalog of tools not loaded yet, and from search results.</li>
-<li class=""><strong>Refused if named.</strong> If an old message makes the model call a hidden tool, OrcA refuses the call and tells the model which role is active.</li>
-<li class=""><strong>Remembered per chat.</strong> Each conversation keeps its role, and saved chats restore it. New chats start with the role in <code>orca.chat.role</code>.</li>
-</ul>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="when-to-use-each-role">When to use each role<a href="https://mcp.com.ai/orca/ask-plan-act-agent-roles-mcp-vscode#when-to-use-each-role" class="hash-link" aria-label="Direct link to When to use each role" title="Direct link to When to use each role" translate="no">​</a></h2>
-<p><strong>Use Ask when you explore or test.</strong></p>
-<ul>
-<li class="">"What can this API do?", "Which pediatricians work in Morelia?", "What are my appointments?"</li>
-<li class="">When you connect a new or unfamiliar MCP server and want to see how the model uses it, with zero risk.</li>
-<li class="">When you demo OrcA or share the chat with someone less familiar with the API.</li>
-</ul>
-<p><strong>Use Plan before multi-step or irreversible changes.</strong></p>
-<ul>
-<li class="">"Move my Tuesday appointment to Friday", "Book for my daughter and cancel mine".</li>
-<li class="">When you want to see the order of steps, the missing information (a slot? a confirmation?), and which calls will ask for approval.</li>
-<li class="">When you review a contract: Plan shows whether the capability graph leads to the right steps.</li>
-</ul>
-<p><strong>Use Act when the steps are clear.</strong></p>
-<ul>
-<li class="">After Plan, with <strong>Proceed</strong>.</li>
-<li class="">For simple, routine actions where a plan adds nothing.</li>
-</ul>
-<p>A typical session flows <strong>Ask → Plan → Proceed (Act)</strong>: understand, review, then do.</p>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="how-to-use-roles-in-orca">How to use roles in OrcA<a href="https://mcp.com.ai/orca/ask-plan-act-agent-roles-mcp-vscode#how-to-use-roles-in-orca" class="hash-link" aria-label="Direct link to How to use roles in OrcA" title="Direct link to How to use roles in OrcA" translate="no">​</a></h2>
-<ol>
-<li class=""><strong>Connect a server</strong> in <strong>MCP Servers</strong> and open <strong>OrcA › Chat</strong>.</li>
-<li class=""><strong>Pick the role</strong> above the conversation: <strong>Ask</strong>, <strong>Plan</strong> or <strong>Act</strong>. The same control is in the <strong>Harness</strong> tab.</li>
-<li class=""><strong>In Plan</strong>, read the numbered plan. When it looks right, click <strong>Proceed</strong>: OrcA switches to Act and sends "Proceed with the plan."</li>
-<li class=""><strong>In Act</strong>, approve each change on its card: <strong>Allow Once</strong>, <strong>Allow for This Session</strong>, <strong>Always Allow in This Workspace</strong>, <strong>Never Allow</strong> or <strong>Deny</strong>.</li>
-<li class=""><strong>Set the default</strong> for new chats with <code>orca.chat.role</code> (<code>ask</code>, <code>plan</code> or <code>act</code>; the default is <code>act</code>).</li>
-</ol>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="roles-facts-and-approvals-work-together">Roles, facts and approvals work together<a href="https://mcp.com.ai/orca/ask-plan-act-agent-roles-mcp-vscode#roles-facts-and-approvals-work-together" class="hash-link" aria-label="Direct link to Roles, facts and approvals work together" title="Direct link to Roles, facts and approvals work together" translate="no">​</a></h2>
-<ul>
-<li class=""><strong>Facts carry across roles.</strong> On capability-graph servers, the Context tab keeps the facts of the chat. Facts you verify while you Ask or Plan are still there when you Act, so the plan does not start over.</li>
-<li class=""><strong>Approvals still apply in Act.</strong> The Harness tab's presets (Request approval, Auto-approve read-only, Allow all) and your workspace rules decide when OrcA asks before a call. The role decides which tools exist; approvals decide when to check with you.</li>
-<li class=""><strong>Traffic shows everything.</strong> Every model round and tool call, in every role, is recorded in OrcA Traffic.</li>
-</ul>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="make-your-api-role-friendly">Make your API role-friendly<a href="https://mcp.com.ai/orca/ask-plan-act-agent-roles-mcp-vscode#make-your-api-role-friendly" class="hash-link" aria-label="Direct link to Make your API role-friendly" title="Direct link to Make your API role-friendly" translate="no">​</a></h2>
-<p>Roles rely on one piece of contract metadata: whether a tool is read-only. HAPI marks <code>GET</code> operations as read-only and every <code>POST</code>, <code>PUT</code>, <code>PATCH</code> and <code>DELETE</code> operation as potentially destructive. If your search runs over <code>POST</code>, add <code>x-readOnlyHint: true</code>, or Ask and Plan will hide it. <a class="" href="https://mcp.com.ai/guides/design-openapi-contracts-that-guide-ai-agents">How to Design OpenAPI Contracts That Guide AI Agents</a> covers this, and OrcA's agent-readiness checks flag it in the editor.</p>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="frequently-asked-questions">Frequently asked questions<a href="https://mcp.com.ai/orca/ask-plan-act-agent-roles-mcp-vscode#frequently-asked-questions" class="hash-link" aria-label="Direct link to Frequently asked questions" title="Direct link to Frequently asked questions" translate="no">​</a></h2>
-<p><strong>What are the Ask, Plan and Act roles in OrcA?</strong>
-Chat roles that decide what an AI agent may do with your MCP servers. Ask answers with read-only tools, Plan ends with a plan without changing anything, and Act may use every tool, with approvals.</p>
-<p><strong>Why use roles if I already have a capability graph?</strong>
-The graph describes what the API needs and in what order, but it never prevents a call. The role decides what the agent may do now, and in Ask and Plan the model never receives tools that change data. Roles also protect servers without a graph.</p>
-<p><strong>Is a role just an instruction in the prompt?</strong>
-No. OrcA removes hidden tools from the request, the deferred catalog and search results, and refuses calls to them. The instruction only explains the role to the model.</p>
-<p><strong>When should I use Ask, Plan or Act?</strong>
-Ask to explore or test, Plan before multi-step or irreversible changes, and Act when the steps are clear, usually after Plan with Proceed.</p>
-<p><strong>How do roles relate to tool approvals?</strong>
-Roles decide which tools exist; approvals decide when OrcA asks before using them. In Act, the default preset asks before any tool that may change data.</p>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="try-it">Try it<a href="https://mcp.com.ai/orca/ask-plan-act-agent-roles-mcp-vscode#try-it" class="hash-link" aria-label="Direct link to Try it" title="Direct link to Try it" translate="no">​</a></h2>
-<ul>
-<li class="">⬇️ <strong>Install:</strong> <a href="https://marketplace.visualstudio.com/items?itemName=la-rebelion-labs.orca-mcp" target="_blank" rel="noopener noreferrer" class="">OrcA MCP on the VS Code Marketplace</a>, or <code>code --install-extension la-rebelion-labs.orca-mcp</code>.</li>
-<li class="">🧭 <strong>The harness behind it:</strong> <a class="" href="https://mcp.com.ai/orca/0-4-mcp-agent-harness-progressive-tool-discovery-vscode">OrcA 0.4: An MCP Agent Harness in VS Code</a>.</li>
-<li class="">📘 <strong>Agent-ready contracts:</strong> <a class="" href="https://mcp.com.ai/guides/intent-based-ai-api-ai-ready">How to Make APIs AI-Ready with Intent-Based Contracts and Arazzo Workflows</a>.</li>
-</ul>
-<p>The graph knows the way. The role decides whether to take it today.</p>
-<p><em>Be HAPI, and enjoy building!</em></p>]]></content>
+<hr>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="start-from-the-contract-not-from-a-new-server">Start from the contract, not from a new server<a href="https://mcp.com.ai/mcp-governance#start-from-the-contract-not-from-a-new-server" class="hash-link" aria-label="Direct link to Start from the contract, not from a new server" title="Direct link to Start from the contract, not from a new server" translate="no">​</a></h2>
+<p>Most of these pain points share a root cause: every MCP server is its own implementation, with its own credentials, its own logs, and its own release cycle.</p>
+<p>Start from the API contract you already govern, and most of the controls come with it:</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><span class="token-line" style="color:#393A34"><span class="token plain">hapi serve --specs ./openapi.yaml --url https://api.internal.example.com --headless</span><br></span></code></pre></div></div>
+<p>The identity, scopes, and permissions your API already enforces stay in force. The tool surface is the contract you already review. And there is one fewer codebase to inventory, patch, and revoke.</p>
+<p><strong>Governance gets easier when there is less to govern.</strong></p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="frequently-asked-questions">Frequently Asked Questions<a href="https://mcp.com.ai/mcp-governance#frequently-asked-questions" class="hash-link" aria-label="Direct link to Frequently Asked Questions" title="Direct link to Frequently Asked Questions" translate="no">​</a></h2>
+<details class="details_lb9f alert alert--info details_b_Ee" data-collapsed="true"><summary>Details</summary><div><div class="collapsibleContent_i85q"><p></p><summary><strong>What is MCP governance?</strong></summary>
+MCP governance is the set of controls that decide which Model Context Protocol servers may run, who may call their tools, with what permissions, under which audit trail, and how access is revoked. It moves enforcement out of individual AI client configurations into shared infrastructure: a registry, an authority or gateway, identity, and observability.<p></p></div></div></details>
+<details class="details_lb9f alert alert--info details_b_Ee" data-collapsed="true"><summary>Details</summary><div><div class="collapsibleContent_i85q"><p></p><summary><strong>What are the main pain points of managing multiple MCP servers?</strong></summary>
+The seven recurring pain points are: the attribution gap (shared service accounts hide who acted), over-privileged all-or-nothing access, shadow MCP servers and sprawl, tool mutation and supply-chain risk, fragmented audit trails and data leakage, the missing kill switch, and unpredictable token spend from verbose tool schemas.<p></p></div></div></details>
+<details class="details_lb9f alert alert--info details_b_Ee" data-collapsed="true"><summary>Details</summary><div><div class="collapsibleContent_i85q"><p></p><summary><strong>How do you attribute MCP tool calls to individual users?</strong></summary>
+Use per-user OAuth instead of shared service accounts. Each MCP client signs in on behalf of a person, and the MCP server calls the upstream API with that person's own delegated token. The upstream system then records the real user, and applies that user's own permissions, instead of a generic integration account.<p></p></div></div></details>
+<details class="details_lb9f alert alert--info details_b_Ee" data-collapsed="true"><summary>Details</summary><div><div class="collapsibleContent_i85q"><p></p><summary><strong>What is a shadow MCP server?</strong></summary>
+A shadow MCP server is an MCP server that runs outside the organization's inventory and review process, often a local or AI-generated server that points at staging or production data. Security teams cannot see who owns it, which data it touches, or which credentials it holds, so it cannot be audited or revoked.<p></p></div></div></details>
+<details class="details_lb9f alert alert--info details_b_Ee" data-collapsed="true"><summary>Details</summary><div><div class="collapsibleContent_i85q"><p></p><summary><strong>How do you revoke MCP access during an incident?</strong></summary>
+You need a central choke point that every MCP server depends on. When servers must periodically renew short-lived credentials from an authority, revoking the server or its realm at the authority stops it within a known, bounded window, without hunting down every agent configuration that points at it.<p></p></div></div></details>
+<details class="details_lb9f alert alert--info details_b_Ee" data-collapsed="true"><summary>Details</summary><div><div class="collapsibleContent_i85q"><p></p><summary><strong>Why do MCP servers increase LLM token costs?</strong></summary>
+Most MCP clients load every tool schema into the model's context on every request. Connect a few servers with dozens of tools each and the schemas alone can consume thousands of tokens before the user's question is read. Deferred tool search and capability-based discovery load only the tools relevant to the current task.<p></p></div></div></details>
+<hr>
+<p><strong>Govern the contract, not a pile of servers.</strong> Run <code>hapi serve --specs &lt;your-openapi-spec&gt; --headless</code> against an API you already own, then read <a class="" href="https://mcp.com.ai/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority">Introducing MCP Governance: An Ops Guide to the Connect Authority</a> to see how registration, per-user OAuth, and revocation fit together in production.</p>]]></content>
         <author>
             <name>Adrian Escutia</name>
             <uri>https://adrian.escutia.me</uri>
         </author>
         <category label="MCP" term="MCP"/>
-        <category label="VS Code" term="VS Code"/>
-        <category label="Agentic AI" term="Agentic AI"/>
-        <category label="Tool Calling" term="Tool Calling"/>
+        <category label="Security" term="Security"/>
+        <category label="MCP Gateway" term="MCP Gateway"/>
+        <category label="MCP Registry" term="MCP Registry"/>
+        <category label="Zero Trust" term="Zero Trust"/>
+        <category label="Platform Engineering" term="Platform Engineering"/>
         <category label="Best Practices" term="Best Practices"/>
-        <category label="LLM" term="LLM"/>
+    </entry>
+    <entry>
+        <title type="html"><![CDATA[Introducing MCP Governance: An Ops Guide to the Connect Authority]]></title>
+        <id>https://mcp.com.ai/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority</id>
+        <link href="https://mcp.com.ai/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority"/>
+        <updated>2026-12-16T00:00:00.000Z</updated>
+        <summary type="html"><![CDATA[How enterprise operations teams introduce governance for MCP servers with the HAPI Connect Authority: what it controls, how it stays available, how to roll it out, and how to explain its value to executives.]]></summary>
+        <content type="html"><![CDATA[<p>Your teams are already running MCP servers. Some were deployed by a platform team, some by a developer on a Friday afternoon. The question leadership will soon ask is simple: <strong>who allowed which agent to call which system, and can we turn it off?</strong></p>
+<p>This guide is for the operations and platform teams who have to answer that. It explains what the <strong>HAPI Connect Authority</strong> governs, how it is deployed and kept available, how to introduce it without stopping the teams that already ship, and how to explain its value to a CxO in five minutes.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="governance-without-a-gateway">Governance without a gateway<a href="https://mcp.com.ai/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority#governance-without-a-gateway" class="hash-link" aria-label="Direct link to Governance without a gateway" title="Direct link to Governance without a gateway" translate="no">​</a></h2>
+<p>The usual reflex is to put a gateway in front of every MCP server and inspect all traffic. That creates a bottleneck, a large security target, and a single point of failure for every agent in the company. (We explained why in <a class="" href="https://mcp.com.ai/mcp-registry-connect-authority/beyond-mcp-gateways">Beyond MCP Gateways</a>.)</p>
+<p>The Connect Authority takes the opposite approach. It decides <strong>who may do what</strong>, and the MCP servers enforce that decision themselves, next to the APIs they expose.</p>
+<table><thead><tr><th>Layer</th><th>Responsibility</th><th>Carries tool traffic?</th></tr></thead><tbody><tr><td><strong><a href="https://run.mcp.com.ai/" target="_blank" rel="noopener noreferrer" class="">runMCP console</a></strong></td><td>Operator experience: tenants, roles, deployments, audit</td><td>No</td></tr><tr><td><strong>Connect Authority</strong></td><td>Enrollment, OAuth for MCP clients, upstream credentials, entitlements, audit</td><td>No</td></tr><tr><td><strong><a href="https://hapi.mcp.com.ai/" target="_blank" rel="noopener noreferrer" class="">HAPI runtimes</a></strong> (your MCP servers)</td><td>Validate every call, enforce features and capacity, call the upstream API</td><td>Yes, directly</td></tr></tbody></table>
+<p>Tool inputs and results never pass through the authority. If it is slow, your agents are not.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="three-separate-trust-decisions">Three separate trust decisions<a href="https://mcp.com.ai/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority#three-separate-trust-decisions" class="hash-link" aria-label="Direct link to Three separate trust decisions" title="Direct link to Three separate trust decisions" translate="no">​</a></h2>
+<p>Governance becomes much easier to reason about once you separate three questions that are often blurred together.</p>
+<ol>
+<li class=""><strong>Is this deployment entitled to run these features?</strong>
+A commercial license, signed by HAPI, lists the features and capacity your organization bought. Every runtime and every authority verifies it offline against a HAPI root key compiled into the software. Nobody can configure a different trust key, so nobody can grant themselves features.</li>
+<li class=""><strong>Is this runtime one of ours?</strong>
+An operator creates a single-use, expiring <strong>join token</strong>. The runtime generates its own key pair, proves it holds the private key, and is enrolled under your tenant. From then on it authenticates with short-lived, single-use assertions. Its private key never leaves it.</li>
+<li class=""><strong>Is this user or agent allowed to call this tool?</strong>
+MCP clients use standard OAuth discovery. The authority issues short-lived access tokens bound to one exact MCP resource, and the runtime validates them locally with the authority's published keys.</li>
+</ol>
+<p>A tool call runs only when <strong>every</strong> check passes: valid user token, licensed feature, valid license period, remaining capacity, and an available upstream credential.</p>
+<!-- -->
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="what-enrolled-does-and-does-not-mean">What "enrolled" does and does not mean<a href="https://mcp.com.ai/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority#what-enrolled-does-and-does-not-mean" class="hash-link" aria-label="Direct link to What &quot;enrolled&quot; does and does not mean" title="Direct link to What &quot;enrolled&quot; does and does not mean" translate="no">​</a></h2>
+<p>Ops teams often ask whether the authority acts like an admission controller: "only servers carrying our key can run in the cluster." The precise answer matters.</p>
+<ul>
+<li class=""><strong>Enrollment controls what a runtime can obtain from the authority</strong>: access to its realm, upstream credentials, entitlement attestations and fleet configuration. An unenrolled server gets none of these.</li>
+<li class=""><strong>Clients only trust what the authority vouches for.</strong> An MCP client signs in through the authority and receives a token for one specific resource. A rogue server cannot mint tokens your clients accept, and it cannot obtain your upstream credentials.</li>
+<li class=""><strong>It does not stop someone from starting a process.</strong> Network policy, workload identity and your deployment pipeline still decide what runs on your infrastructure. The authority governs access and rights; your platform governs placement. Use both.</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="deployment-and-availability">Deployment and availability<a href="https://mcp.com.ai/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority#deployment-and-availability" class="hash-link" aria-label="Direct link to Deployment and availability" title="Direct link to Deployment and availability" translate="no">​</a></h2>
+<p><img decoding="async" loading="lazy" alt="HAPI Authority Architecture" src="https://mcp.com.ai/assets/images/hapi-authority-architecture-e509382728c154289b0c3a1a27405b8a.svg" width="2400" height="1740" class="img_ev3q"></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="one-logical-authority-per-installation">One logical authority per installation<a href="https://mcp.com.ai/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority#one-logical-authority-per-installation" class="hash-link" aria-label="Direct link to One logical authority per installation" title="Direct link to One logical authority per installation" translate="no">​</a></h3>
+<p>Each installation runs its own authority. HAPI operates one for the runMCP cloud, and enterprises that run MCP on-premises operate their own. Installations are independent of each other. An on-premises authority verifies HAPI licenses but can never issue them.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="simple-to-operate">Simple to operate<a href="https://mcp.com.ai/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority#simple-to-operate" class="hash-link" aria-label="Direct link to Simple to operate" title="Direct link to Simple to operate" translate="no">​</a></h3>
+<p>The authority needs no cluster manager, no leader election and no consensus layer to run. Its state lives in one durable database, and single-use credentials stay single-use even under concurrent requests.</p>
+<p>What that means in practice:</p>
+<table><thead><tr><th>Where it runs</th><th>Availability model</th></tr></thead><tbody><tr><td><strong>Managed</strong> (HAPI-hosted for runMCP, or a dedicated managed deployment)</td><td>Runs on a globally distributed serverless platform; no load balancer or replica management. The database is the durable store.</td></tr><tr><td><strong>Self-hosted</strong> (container or VM)</td><td>One active instance per installation. Protect it with your usual restart policy, health checks and database backups.</td></tr></tbody></table>
+<p>In the managed option, high availability comes from the platform. Self-hosted, the database is the unit of availability, so plan for fast restart and restore rather than active-active replicas. <a href="https://mcp.com.ai/request-demo" target="_blank" rel="noopener noreferrer" class="">Talk to us</a> if your environment needs a different topology.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="designed-to-tolerate-outages">Designed to tolerate outages<a href="https://mcp.com.ai/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority#designed-to-tolerate-outages" class="hash-link" aria-label="Direct link to Designed to tolerate outages" title="Direct link to Designed to tolerate outages" translate="no">​</a></h3>
+<p>The authority is on the control path, not the data path, so a short outage does not stop tool traffic:</p>
+<table><thead><tr><th>If this is unavailable</th><th>What keeps working</th><th>What stops</th></tr></thead><tbody><tr><td><a href="https://run.mcp.com.ai/" target="_blank" rel="noopener noreferrer" class="">runMCP</a> console</td><td>Every enrolled runtime</td><td>Operator screens</td></tr><tr><td>Connect Authority</td><td>Already-issued user tokens, cached signing keys, cached upstream tokens, still-valid attestations (up to 10 minutes), signed local capacity</td><td>New sign-ins, new enrollments, renewals after expiry</td></tr><tr><td>Upstream API</td><td>Nothing that depends on it; HAPI reports a retryable error</td><td>Calls to that API</td></tr></tbody></table>
+<p>Revocation is <strong>bounded, not instant</strong>. The moment you revoke a deployment, the authority refuses it anything new: no control tokens, no attestations, no upstream credentials. What it already holds keeps working until it expires: control tokens within 5 minutes, entitlement attestations within 10. So a revoked server can keep answering calls for up to 10 minutes.</p>
+<p>Plan for that window before you need it. For example, if a server is compromised or leaking data, your response plan should cover:</p>
+<ol>
+<li class=""><strong>Revoke</strong> the deployment in the console. This starts the clock and blocks every renewal.</li>
+<li class=""><strong>Contain</strong> the server during the window: stop the process, or block its network access. Revocation alone does not stop a process that is already running.</li>
+<li class=""><strong>Revoke upstream access</strong> at the provider if you suspect exposure. An upstream token the server already fetched stays valid for as long as that provider allows, which can be longer than 10 minutes. Long-lived secrets were never on the server: they stay in the authority.</li>
+<li class=""><strong>Confirm</strong> after 10 minutes that the server is refused, and record the timeline from the audit log.</li>
+</ol>
+<p>For a planned removal, such as decommissioning a server, revocation alone is enough: the server stops on its own within 10 minutes.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="rolling-it-out">Rolling it out<a href="https://mcp.com.ai/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority#rolling-it-out" class="hash-link" aria-label="Direct link to Rolling it out" title="Direct link to Rolling it out" translate="no">​</a></h2>
+<p>Introduce governance in stages. Each one delivers value on its own.</p>
+<ol>
+<li class=""><strong>Inventory.</strong> List every MCP server, the upstream system it reaches, and who owns it. You cannot govern what you have not counted.</li>
+<li class=""><strong>Stand up the authority and the console.</strong> Create a tenant for your organization and import your HAPI license. Assign console roles: <code>viewer</code> for auditors, <code>operator</code> for platform engineers, <code>tenant-admin</code> for the few people who change configuration.</li>
+<li class=""><strong>Enroll, don't redeploy.</strong> Generate a join token per deployment and run <code>hapi admin join</code> on each server. Servers keep their existing endpoints; they gain an identity, an audit trail and revocation.</li>
+<li class=""><strong>Move user access to OAuth.</strong> Switch servers that use shared API keys or static bearer tokens to the authority's OAuth. Clients discover it automatically. Upstream refresh tokens and client secrets then live only in the authority, encrypted at rest, and never on laptops or in agent configuration.</li>
+<li class=""><strong>Allocate capacity.</strong> If you run several nodes under one contract, split the capacity between them with signed allocations. Each node enforces its share locally, even while disconnected, and reports usage later for visibility.</li>
+<li class=""><strong>Operate.</strong> Review the audit log, rotate realm signing keys on a schedule, and practise revoking a deployment before you need to.</li>
+</ol>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="day-two-checklist">Day-two checklist<a href="https://mcp.com.ai/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority#day-two-checklist" class="hash-link" aria-label="Direct link to Day-two checklist" title="Direct link to Day-two checklist" translate="no">​</a></h3>
+<ul>
+<li class="">Back up the authority database and its encryption keyring, and store them separately.</li>
+<li class="">Keep the bootstrap admin token in your secrets manager. Day-to-day work goes through the console's scoped roles, not this token.</li>
+<li class="">Alert on enrollment failures, repeated 401/403 responses and stale nodes (no report in 90 seconds by default).</li>
+<li class="">Rehearse revocation, and confirm it completes within the 5- and 10-minute bounds above.</li>
+<li class="">Rotate realm signing keys periodically; the previous key stays published while it retires, so clients are not disrupted.</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="explaining-it-to-a-cxo">Explaining it to a CxO<a href="https://mcp.com.ai/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority#explaining-it-to-a-cxo" class="hash-link" aria-label="Direct link to Explaining it to a CxO" title="Direct link to Explaining it to a CxO" translate="no">​</a></h2>
+<p>Executives do not buy token formats. They buy reduced risk, speed and cost control. These are the five messages that land.</p>
+<ol>
+<li class=""><strong>"We can answer who did what."</strong> Every enrollment, revocation and administrative action is audited with the actor, the target and the outcome. When the auditor asks which agents can reach the finance system, the answer is a report, not a project.</li>
+<li class=""><strong>"We can turn it off in minutes."</strong> Revoking a deployment takes effect within a guaranteed bound of 5 to 10 minutes, without redeploying anything.</li>
+<li class=""><strong>"Secrets stay put."</strong> Upstream credentials never reach laptops, prompts or agent configuration. Agents get short-lived tokens for one resource, and nothing else.</li>
+<li class=""><strong>"Governance without a bottleneck."</strong> There is no central proxy for traffic to pass through, so there is no new latency, no new choke point, and no single box whose failure stops every agent.</li>
+<li class=""><strong>"Costs are predictable."</strong> Capacity is signed into the license and split across nodes up front, so usage cannot silently run past what was bought, even on servers that lose connectivity.</li>
+</ol>
+<p>A one-line pitch for your executive team: <strong>the Connect Authority lets every team ship MCP servers while the organization keeps the keys, the audit trail and the off switch.</strong></p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="questions-ops-teams-ask">Questions ops teams ask<a href="https://mcp.com.ai/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority#questions-ops-teams-ask" class="hash-link" aria-label="Direct link to Questions ops teams ask" title="Direct link to Questions ops teams ask" translate="no">​</a></h2>
+<p><strong>Do we need Kubernetes?</strong>
+No. The authority runs as a managed service or as a single self-hosted service. Your MCP servers run wherever they run today.</p>
+<p><strong>Does the authority see our data?</strong>
+No. It never proxies tool calls. It does hold the encrypted upstream grants and realm signing keys, so treat it as a sensitive system, back it up and restrict its admin access.</p>
+<p><strong>What happens if HAPI is unreachable?</strong>
+Licenses are verified offline. An on-premises authority does not call HAPI to validate them, and your runtimes keep working within their signed rights.</p>
+<p><strong>Can we start small?</strong>
+Yes. Enroll one team's servers first, keep the others unchanged, and expand once the audit trail and revocation drill have proven themselves.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="next-steps">Next steps<a href="https://mcp.com.ai/mcp-registry-connect-authority/introducing-mcp-governance-with-a-connect-authority#next-steps" class="hash-link" aria-label="Direct link to Next steps" title="Direct link to Next steps" translate="no">​</a></h2>
+<ul>
+<li class="">Read the architecture behind this guide: <a class="" href="https://mcp.com.ai/mcp-registry-connect-authority">The MCP Connect Authority</a>.</li>
+<li class="">Deploy your first server: <a class="" href="https://mcp.com.ai/university/deploy-mcp-server-in-seconds">How to Deploy MCP Servers</a>.</li>
+<li class="">Talk to us about an enterprise rollout from the <a class="" href="https://mcp.com.ai/pricing">pricing page</a>.</li>
+</ul>]]></content>
+        <author>
+            <name>Adrian Escutia</name>
+            <uri>https://adrian.escutia.me</uri>
+        </author>
         <category label="Guide" term="Guide"/>
+        <category label="Architecture" term="Architecture"/>
+        <category label="MCP Connect Authority" term="MCP Connect Authority"/>
+        <category label="Zero Trust" term="Zero Trust"/>
+        <category label="Platform Engineering" term="Platform Engineering"/>
+        <category label="MCP at Scale" term="MCP at Scale"/>
+    </entry>
+    <entry>
+        <title type="html"><![CDATA[Shadow MCP Servers: How to Find and Prevent MCP Sprawl]]></title>
+        <id>https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers</id>
+        <link href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers"/>
+        <updated>2026-12-13T15:00:00.000Z</updated>
+        <summary type="html"><![CDATA[Learn what shadow MCP servers are, how to find unapproved AI integrations, and how HAPI MCP and runMCP support a governed deployment lifecycle.]]></summary>
+        <content type="html"><![CDATA[<p>Sounds like a meme, but it's a real risk in modern AI deployments. I think many of us have seen this meme: a picture of a PC with a sticky note on it, "I'm a server," with a local server running quietly in the background. It represents the kind of shortcuts and temporary solutions that can evolve into shadow MCP servers.</p>
+<p>The demo worked. A developer connected an AI assistant to an internal API, shared the configuration with a teammate, and moved on to the next problem.</p>
+<p>Three months later, the server still runs. Its credential still works. Nobody on call knows it exists.</p>
+<p><strong>A shadow MCP server is a Model Context Protocol deployment used without the organization's required approval, inventory, or ongoing supervision.</strong> It can run on a laptop, in a container, or behind a remote URL. The defining problem is missing governance, not where it runs or whether its author meant well.</p>
+<p>This article is part of <a class="" href="https://mcp.com.ai/mcp-with-no-shadows">MCP With No Shadows</a>. The earlier <a class="" href="https://mcp.com.ai/mcp-with-no-shadows/mcp-shadow-implementations">shadow implementations article</a> examines duplicated business logic. Here, we examine a different failure: <strong>an integration that can act on your systems while escaping the processes responsible for those systems.</strong></p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="what-makes-an-mcp-server-a-shadow-server">What makes an MCP server a shadow server?<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#what-makes-an-mcp-server-a-shadow-server" class="hash-link" aria-label="Direct link to What makes an MCP server a shadow server?" title="Direct link to What makes an MCP server a shadow server?" translate="no">​</a></h2>
+<p><a href="https://owasp.github.io/www-project-mcp-top-10/2025/MCP09-2025%E2%80%93Shadow-MCP-Servers" target="_blank" rel="noopener noreferrer" class="">OWASP's MCP09:2025 — Shadow MCP Servers</a> identifies unapproved or unsupervised MCP deployments as a security risk. It highlights exposure through weak configuration, unmanaged access, and gaps in monitoring and incident response.</p>
+<p>An internal server can be a shadow. An authenticated server can be a shadow. Even a server that passed an initial review can become one when ownership disappears or its capabilities change without review.</p>
+<p>Consider a support assistant originally approved to look up orders. A later version adds a refund tool, and someone supplies a more powerful service credential so it will work. The URL and friendly server name remain unchanged. The authority behind them has changed substantially.</p>
+<p>That is why an inventory entry needs a lifecycle, not just an endpoint.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="shadow-servers-shadow-implementations-and-tool-shadowing">Shadow servers, shadow implementations, and tool shadowing<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#shadow-servers-shadow-implementations-and-tool-shadowing" class="hash-link" aria-label="Direct link to Shadow servers, shadow implementations, and tool shadowing" title="Direct link to Shadow servers, shadow implementations, and tool shadowing" translate="no">​</a></h3>
+<p>These terms describe different problems and require different controls.</p>
+<table><thead><tr><th>Problem</th><th>What goes wrong</th><th>Main response</th></tr></thead><tbody><tr><td><strong>Shadow MCP server</strong></td><td>A deployment operates outside required approval or ongoing supervision.</td><td>Discover it, establish ownership, govern access and changes, or retire it.</td></tr><tr><td><strong>Shadow implementation</strong></td><td>MCP duplicates API business rules and drifts from them.</td><td>Keep the API authoritative and expose its contract through MCP.</td></tr><tr><td><strong>Tool shadowing</strong></td><td>A tool or its instructions interfere with how an agent selects or uses other tools.</td><td>Review tool provenance and descriptions, isolate trust boundaries, and constrain execution.</td></tr></tbody></table>
+<p>A well-written API adapter can still be an unapproved shadow server. A fully inventoried server can still duplicate business logic. Fixing one does not automatically fix the other.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="how-do-shadow-mcp-servers-appear">How do shadow MCP servers appear?<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#how-do-shadow-mcp-servers-appear" class="hash-link" aria-label="Direct link to How do shadow MCP servers appear?" title="Direct link to How do shadow MCP servers appear?" translate="no">​</a></h2>
+<p>Usually through a useful shortcut that outlives its original context.</p>
+<ul>
+<li class=""><strong>The laptop integration:</strong> a desktop client launches a local MCP process with a credential copied from a development environment.</li>
+<li class=""><strong>The shared configuration:</strong> a working server definition spreads through chat or a repository before anyone establishes who owns it.</li>
+<li class=""><strong>The remote experiment:</strong> a temporary cloud deployment becomes an unofficial dependency for several agents.</li>
+<li class=""><strong>The forgotten approved server:</strong> its team changes, but the deployment and access grants remain active.</li>
+</ul>
+<p>The important shift is from <em>software someone installed</em> to <em>authority someone delegated</em>. An assistant that can invoke a tool may be able to retrieve customer records, send messages, or change a business transaction. The scope of that access matters more than how small the server's codebase looks.</p>
+<p>The practical question is: <strong>which systems can this connection reach, under whose identity, and who can stop it?</strong></p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="how-can-you-find-shadow-mcp-servers">How can you find shadow MCP servers?<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#how-can-you-find-shadow-mcp-servers" class="hash-link" aria-label="Direct link to How can you find shadow MCP servers?" title="Direct link to How can you find shadow MCP servers?" translate="no">​</a></h2>
+<p><strong>Compare the integrations you approved with the integrations your environment actually uses.</strong> Neither list is sufficient alone.</p>
+<p>Your approved inventory describes intent. Client configuration, endpoint activity, cloud resources, and identity logs provide evidence. The useful work is reconciling them.</p>
+<table><thead><tr><th>Evidence source</th><th>What to examine</th><th>What it cannot prove alone</th></tr></thead><tbody><tr><td>MCP client configuration</td><td>Desktop and IDE server entries, local launch commands, remote URLs, agent and workflow connectors</td><td>Whether an entry is active, approved, or still owned</td></tr><tr><td>Endpoint and process telemetry</td><td>Local server processes, executable provenance, container launches, parent applications</td><td>Every remote service a managed client might use</td></tr><tr><td>Network and cloud inventory</td><td>Observed MCP connections, deployed services, routes, deployment identities</td><td>Local stdio communication or traffic outside the monitored path</td></tr><tr><td>Identity and API logs</td><td>OAuth grants, service accounts, credential use, access to sensitive operations</td><td>Whether every caller is an MCP integration without additional attribution</td></tr></tbody></table>
+<p>Network detection is a useful complement. For example, <a href="https://developers.cloudflare.com/cloudflare-one/traffic-controls/http-policies/#is-mcp" target="_blank" rel="noopener noreferrer" class="">Cloudflare documents an MCP HTTP policy selector</a> that identifies traffic using protocol characteristics. Such visibility applies to traffic passing through the inspection point; it is not an inventory of every local process.</p>
+<p>Collect endpoint, command, version, owner, environment, accessible APIs, credential reference, and last observation. Keep secret values out of the inventory.</p>
+<p>Then investigate the mismatches:</p>
+<ul>
+<li class="">An observed connection with no approved record needs ownership and access review.</li>
+<li class="">An approved record with no recent observation needs a freshness check, not an automatic declaration that it is dead.</li>
+<li class="">A known endpoint exposing unexpected tools needs capability and version review.</li>
+<li class="">A retired deployment whose credential still works needs access containment.</li>
+</ul>
+<p>Perform discovery through authorized endpoint, network, and cloud administration processes. A random port scan cannot answer all these questions.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="how-do-you-prevent-new-shadow-mcp-servers">How do you prevent new shadow MCP servers?<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#how-do-you-prevent-new-shadow-mcp-servers" class="hash-link" aria-label="Direct link to How do you prevent new shadow MCP servers?" title="Direct link to How do you prevent new shadow MCP servers?" translate="no">​</a></h2>
+<p><strong>Make the approved path easy to use and enforce it where deployments and credentials are created.</strong> A written policy without those boundaries leaves the shortcut intact.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="1-establish-ownership-before-granting-production-access">1. Establish ownership before granting production access<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#1-establish-ownership-before-granting-production-access" class="hash-link" aria-label="Direct link to 1. Establish ownership before granting production access" title="Direct link to 1. Establish ownership before granting production access" translate="no">​</a></h3>
+<p>Record the responsible team, business purpose, environment, reviewed tool surface, and retirement contact. Give experiments a review or expiry date. A technically valid endpoint is not evidence of business approval.</p>
+<p>For an existing untracked server, first determine what depends on it. Preserve relevant evidence, assess its access, and choose containment, adoption, or retirement. Avoid treating every discovery as either harmless experimentation or an immediate production shutdown.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="2-review-capabilities-and-credentials-together">2. Review capabilities and credentials together<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#2-review-capabilities-and-credentials-together" class="hash-link" aria-label="Direct link to 2. Review capabilities and credentials together" title="Direct link to 2. Review capabilities and credentials together" translate="no">​</a></h3>
+<p>An approved read-only tool surface paired with a credential that can issue refunds leaves an avoidable exposure. Review what the server advertises and what its upstream identity can actually do.</p>
+<p>Keep the MCP resource's authorization distinct from authorization to the underlying API. The <a href="https://modelcontextprotocol.io/docs/draft/tutorials/security/security_best_practices" target="_blank" rel="noopener noreferrer" class="">MCP security best-practices guide</a> explains why accepting tokens without the proper audience checks and forwarding them unchanged creates security risks. Authentication by itself does not establish that a server is approved or appropriately scoped.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="3-make-changes-attributable-and-reproducible">3. Make changes attributable and reproducible<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#3-make-changes-attributable-and-reproducible" class="hash-link" aria-label="Direct link to 3. Make changes attributable and reproducible" title="Direct link to 3. Make changes attributable and reproducible" translate="no">​</a></h3>
+<p>Pin the runtime release and the API description used to construct the tools. Review capability changes before granting them production access. Record who requested a deployment and its confirmed outcome.</p>
+<p>A checksum establishes that bytes match the selected artifact. It does not establish that the artifact is safe or that a business owner approved its use. Those decisions still belong in your release and review process.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="4-separate-desired-state-from-observed-state">4. Separate desired state from observed state<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#4-separate-desired-state-from-observed-state" class="hash-link" aria-label="Direct link to 4. Separate desired state from observed state" title="Direct link to 4. Separate desired state from observed state" translate="no">​</a></h3>
+<p>“We requested the change” and “the runtime applied it” are different facts.</p>
+<p>Track them separately. Preserve observation timestamps. A stale report should prompt investigation; an unavailable control plane should produce uncertainty rather than a reassuring green status.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="5-retire-access-as-well-as-infrastructure">5. Retire access as well as infrastructure<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#5-retire-access-as-well-as-infrastructure" class="hash-link" aria-label="Direct link to 5. Retire access as well as infrastructure" title="Direct link to 5. Retire access as well as infrastructure" translate="no">​</a></h3>
+<p>Disabling a route, deleting a deployment, revoking its management credentials, and revoking its upstream API grants are separate actions. A complete retirement procedure checks each applicable boundary and verifies that access has ended.</p>
+<p>This is particularly important for disconnected systems: revocation may take effect when an already-issued credential expires, rather than at the moment an operator clicks a button.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="how-hapi-mcp-and-runmcp-help-prevent-shadows">How HAPI MCP and runMCP help prevent shadows<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#how-hapi-mcp-and-runmcp-help-prevent-shadows" class="hash-link" aria-label="Direct link to How HAPI MCP and runMCP help prevent shadows" title="Direct link to How HAPI MCP and runMCP help prevent shadows" translate="no">​</a></h2>
+<p><a href="https://hapi.mcp.com.ai/" target="_blank" rel="noopener noreferrer" class="">HAPI MCP</a> and <a href="https://run.mcp.com.ai/" target="_blank" rel="noopener noreferrer" class="">runMCP</a> address complementary parts of this problem. HAPI MCP exposes existing API capabilities through an OpenAPI-based MCP interface. runMCP provides the management layer for operating the managed fleet with explicit identity, configuration, and lifecycle records.</p>
+<p>The distinction matters: the runtime should reach your API directly, while the control plane manages the deployment. Tool inputs and results do not need to pass through the console to make that deployment accountable.</p>
+<!-- -->
+<p>For managed resources, the control model provides several concrete protections:</p>
+<table><thead><tr><th>Governance concern</th><th>HAPI MCP / runMCP approach</th></tr></thead><tbody><tr><td>Who may change this tenant's resources?</td><td>Persisted tenant membership and roles, with scoped management requests. A verified email alone does not grant administration.</td></tr><tr><td>What did we deploy?</td><td>Validated API snapshots, selected operations, and pinned runtime artifacts checked against their expected digest.</td></tr><tr><td>Where do static credentials belong?</td><td>A protected write-only ingestion path and versioned secret references rather than raw credentials in saved drafts.</td></tr><tr><td>Did the requested change happen?</td><td>Durable operation records and independent provider, enrollment, and runtime-observation facts.</td></tr><tr><td>Who changed the resource?</td><td>Attributed management records and deduplicated provider audit events, with pending delivery retained during an authority outage.</td></tr><tr><td>Has configuration actually been applied?</td><td>Immutable desired revisions and separate applied or unsupported outcomes; saving a revision does not claim a successful runtime update.</td></tr></tbody></table>
+<p>These controls help keep a managed deployment from becoming an undocumented exception. They also make investigation more precise: a provider deployment can exist while enrollment is incomplete, and a known resource can have stale observations.</p>
+<p><strong>A managed-fleet inventory is not an organization-wide discovery scanner.</strong> runMCP does not automatically find every MCP process on an employee laptop or every third-party connection in an agent configuration. You still need endpoint and network visibility, client configuration policy, and restrictions on issuing production credentials outside the approved path.</p>
+<p>Deployment and configuration capabilities also depend on the enabled runtime profile and configured services. An unsupported application mode must remain visibly unsupported. A catalog entry, commercial license, or successful upload is not a substitute for security approval or proof that a runtime is healthy.</p>
+<p>The operating goal is straightforward: make approved deployments traceable, make changes explicit, and make exceptions visible enough to resolve.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="a-practical-acceptance-check-for-your-mcp-fleet">A practical acceptance check for your MCP fleet<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#a-practical-acceptance-check-for-your-mcp-fleet" class="hash-link" aria-label="Direct link to A practical acceptance check for your MCP fleet" title="Direct link to A practical acceptance check for your MCP fleet" translate="no">​</a></h2>
+<p>Pick one integration with access to production data and ask its owner to show:</p>
+<ol>
+<li class=""><strong>Ownership:</strong> the responsible team and approved business purpose.</li>
+<li class=""><strong>Deployment identity:</strong> its environment, runtime version, API snapshot, and actual endpoint or local launch definition.</li>
+<li class=""><strong>Access boundaries:</strong> the tools exposed and the permissions its upstream identity holds.</li>
+<li class=""><strong>Recent evidence:</strong> a timestamped observation and an attributable management change.</li>
+<li class=""><strong>Retirement:</strong> the procedure for ending both connectivity and credentials, including any expiry delay.</li>
+</ol>
+<p>If the answers live only in the memory of the person who built the demo, you have found a governance gap worth closing.</p>
+<p>For the runtime side, <a href="https://hapi.mcp.com.ai/" target="_blank" rel="noopener noreferrer" class="">explore HAPI MCP</a>. For a managed operating path, <a href="https://run.mcp.com.ai/" target="_blank" rel="noopener noreferrer" class="">explore runMCP</a>. Start with one integration whose ownership and access you can verify, then apply the same standard to the rest of the fleet.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="frequently-asked-questions-about-shadow-mcp-servers">Frequently asked questions about shadow MCP servers<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#frequently-asked-questions-about-shadow-mcp-servers" class="hash-link" aria-label="Direct link to Frequently asked questions about shadow MCP servers" title="Direct link to Frequently asked questions about shadow MCP servers" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="are-all-local-mcp-servers-shadow-servers">Are all local MCP servers shadow servers?<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#are-all-local-mcp-servers-shadow-servers" class="hash-link" aria-label="Direct link to Are all local MCP servers shadow servers?" title="Direct link to Are all local MCP servers shadow servers?" translate="no">​</a></h3>
+<p>No. A local server can be approved, owned, and governed. A remote server can be unapproved. Location affects how you discover and secure it; governance determines whether it is a shadow deployment.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="does-oauth-prevent-shadow-mcp-servers">Does OAuth prevent shadow MCP servers?<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#does-oauth-prevent-shadow-mcp-servers" class="hash-link" aria-label="Direct link to Does OAuth prevent shadow MCP servers?" title="Direct link to Does OAuth prevent shadow MCP servers?" translate="no">​</a></h3>
+<p>OAuth controls delegated access. It does not, by itself, establish organizational approval, ownership, inventory, or change review. An authenticated integration can still operate outside your governance process.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="is-an-mcp-registry-enough-to-prevent-server-sprawl">Is an MCP registry enough to prevent server sprawl?<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#is-an-mcp-registry-enough-to-prevent-server-sprawl" class="hash-link" aria-label="Direct link to Is an MCP registry enough to prevent server sprawl?" title="Direct link to Is an MCP registry enough to prevent server sprawl?" translate="no">​</a></h3>
+<p>A registry records known services. Preventing sprawl also requires enforcement when access is granted, review of capability changes, comparison with observed usage, and retirement of unused deployments and credentials.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="can-runmcp-discover-every-shadow-mcp-server">Can runMCP discover every shadow MCP server?<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#can-runmcp-discover-every-shadow-mcp-server" class="hash-link" aria-label="Direct link to Can runMCP discover every shadow MCP server?" title="Direct link to Can runMCP discover every shadow MCP server?" translate="no">​</a></h3>
+<p>No. runMCP manages its mapped and enrolled fleet. Finding servers outside that boundary requires additional client, endpoint, network, cloud, and identity evidence. Connect discovery findings to an ownership and remediation process.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="is-disabling-an-mcp-endpoint-the-same-as-revoking-access">Is disabling an MCP endpoint the same as revoking access?<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#is-disabling-an-mcp-endpoint-the-same-as-revoking-access" class="hash-link" aria-label="Direct link to Is disabling an MCP endpoint the same as revoking access?" title="Direct link to Is disabling an MCP endpoint the same as revoking access?" translate="no">​</a></h3>
+<p>No. Disabling an endpoint blocks that route. Upstream credentials, other routes, and already-issued tokens may remain usable. Retirement must address each relevant credential and connectivity boundary, including expiry limits.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="continue-the-series">Continue the series<a href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers#continue-the-series" class="hash-link" aria-label="Direct link to Continue the series" title="Direct link to Continue the series" translate="no">​</a></h2>
+<ul>
+<li class=""><a class="" href="https://mcp.com.ai/mcp-with-no-shadows/mcp-shadow-implementations">MCP shadow implementations: why duplicated business logic breaks trust</a> — keep the implementation anchored to your API.</li>
+<li class=""><a class="" href="https://mcp.com.ai/mcp-with-no-shadows/adopt-mcp-without-technical-debt">How to adopt MCP without creating technical debt</a> — bring integrations into your existing engineering practices.</li>
+<li class=""><a class="" href="https://mcp.com.ai/mcp-with-no-shadows/3-legged-oauth-mcp-apps">3-legged OAuth2 for MCP apps</a> — understand delegated user access as a separate concern.</li>
+<li class=""><a class="" href="https://mcp.com.ai/mcp-with-no-shadows/scaling-problem-with-mcp-and-how-to-fix-it">The hidden scaling problem in MCP</a> — maintain consistent operating boundaries as adoption grows.</li>
+</ul>]]></content>
+        <author>
+            <name>Adrian Escutia</name>
+            <uri>https://adrian.escutia.me</uri>
+        </author>
+        <category label="MCP" term="MCP"/>
+        <category label="Security" term="Security"/>
+        <category label="Architecture" term="Architecture"/>
+        <category label="Best Practices" term="Best Practices"/>
     </entry>
     <entry>
         <title type="html"><![CDATA[OrcA 0.4: An MCP Agent Harness in VS Code, for Any MCP Server]]></title>
@@ -1526,10 +1752,10 @@ next steps explicit.</p></div></div></details>]]></content>
         <id>https://mcp.com.ai/mcp-with-no-shadows</id>
         <link href="https://mcp.com.ai/mcp-with-no-shadows"/>
         <updated>2026-09-16T19:08:53.000Z</updated>
-        <summary type="html"><![CDATA[A series on adopting the Model Context Protocol without creating a second, hidden application behind it — technical debt, shadow implementations, scaling, and OAuth, all solved by treating MCP as an interface to what you already run.]]></summary>
+        <summary type="html"><![CDATA[Adopt MCP without hidden applications or unmanaged servers. Explore API-first architecture, shadow MCP governance, scaling, OAuth, and deterministic workflows.]]></summary>
         <content type="html"><![CDATA[<p>Every team adopting MCP eventually hits the same fork in the road: <strong>reimplement your business capabilities as an MCP server, or expose what you already have through one.</strong></p>
 <p>The first path feels faster on day one. It's also how a second, hidden application — a shadow of the one you already trust — gets built without anyone deciding to build it.</p>
-<p>This series is about the second path: what actually breaks when MCP adoption goes wrong, and the concrete architecture that avoids it. Four posts, one throughline —</p>
+<p>This series is about the second path: what actually breaks when MCP adoption goes wrong, and the concrete architecture and operating practices that avoid it. One throughline —</p>
 <blockquote>
 <p><strong>MCP is a contract, not a server. Your API stays the authority.</strong></p>
 </blockquote>
@@ -1539,6 +1765,8 @@ next steps explicit.</p></div></div></details>]]></content>
 <li class=""><strong><a class="" href="https://mcp.com.ai/mcp-with-no-shadows/mcp-shadow-implementations">MCP Shadow Implementations: Why Duplicated Business Logic Breaks Trust</a></strong> — the specific failure mode: an MCP server that reimplements what your API already does, and quietly drifts from it. What a shadow implementation costs, and how to keep MCP transparent instead.</li>
 <li class=""><strong><a class="" href="https://mcp.com.ai/mcp-with-no-shadows/scaling-problem-with-mcp-and-how-to-fix-it">The Hidden Scaling Problem in MCP — And How to Fix It</a></strong> — MCP standardizes discovery and interaction. It doesn't standardize implementation discipline. What breaks once one integration becomes hundreds.</li>
 <li class=""><strong><a class="" href="https://mcp.com.ai/mcp-with-no-shadows/3-legged-oauth-mcp-apps">3-Legged OAuth2 for MCP Apps</a></strong> — the authorization-code + PKCE flow that secures MCP apps for clients like ChatGPT and Claude, and how to keep token handling anchored to your existing identity model instead of inventing a second one.</li>
+<li class=""><strong><a class="" href="https://mcp.com.ai/mcp-with-no-shadows/api-to-mcp-with-determinisitic-flows">From API to MCP with Deterministic Workflows</a></strong> — connect agent intent to explicit API execution and failure handling without creating workflow shadows.</li>
+<li class=""><strong><a class="" href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers">Shadow MCP Servers: How to Find and Prevent MCP Sprawl</a></strong> — identify unapproved or forgotten deployments, reconcile inventory with observed usage, and understand how HAPI MCP and runMCP support a governed lifecycle.</li>
 </ol>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="who-this-series-is-for">Who this series is for<a href="https://mcp.com.ai/mcp-with-no-shadows#who-this-series-is-for" class="hash-link" aria-label="Direct link to Who this series is for" title="Direct link to Who this series is for" translate="no">​</a></h2>
 <p>Teams past the demo stage — where an MCP server already works locally, and the next questions are the ones that actually determine whether it survives production: who owns it in a year, what happens when the underlying API changes, and whether the auth model holds up outside a sandbox.</p>
@@ -2422,6 +2650,7 @@ It's a pattern where, if an operation needs to continue across multiple requests
 <p>Now the shadow no longer matches the object casting it.</p>
 <p><strong>That is exactly the architectural problem HAPI MCP was designed to avoid.</strong></p>
 <p>This post is part of the <a class="" href="https://mcp.com.ai/mcp-with-no-shadows">MCP With No Shadows</a> series on adopting MCP without quietly rebuilding your application behind it — see also <a class="" href="https://mcp.com.ai/mcp-with-no-shadows/adopt-mcp-without-technical-debt">how to adopt MCP without creating technical debt</a> and <a class="" href="https://mcp.com.ai/mcp-with-no-shadows/scaling-problem-with-mcp-and-how-to-fix-it">the hidden scaling problem in MCP</a>. It's also the deep dive behind the "shadow" section of <a class="" href="https://mcp.com.ai/mcp-multiplication-tax">why AI made code cheap but ownership still expensive</a>.</p>
+<p>Looking for unapproved or forgotten deployments rather than duplicated business logic? Read the companion guide to <a class="" href="https://mcp.com.ai/mcp-with-no-shadows/shadow-mcp-servers">shadow MCP servers and how to prevent MCP sprawl</a>. A server can have either problem, or both.</p>
 <p>The idea behind HAPI MCP is simple:</p>
 <blockquote>
 <p><strong>Do not rebuild your application for AI. Make the APIs you already trust transparently accessible to AI.</strong></p>
@@ -3244,599 +3473,5 @@ Different standards (or no standards).</p>
         </author>
         <category label="MCP Registry" term="MCP Registry"/>
         <category label="API-First" term="API-First"/>
-    </entry>
-    <entry>
-        <title type="html"><![CDATA[AI Cost Optimization: Lessons from Database Applied]]></title>
-        <id>https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai</id>
-        <link href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai"/>
-        <updated>2026-03-28T14:55:27.000Z</updated>
-        <summary type="html"><![CDATA[Discover how AI cost optimization strategies from database management can be applied to your AI projects. Learn about query optimization, indexing, and resource management to reduce costs while maintaining performance.]]></summary>
-        <content type="html"><![CDATA[<p><strong>"We already solved this problem... and somehow we forgot."</strong></p>
-<p>Back in the day, database engineers learned this lesson the hard way.</p>
-<p>We didn't call it "AI cost optimization."
-We called it <strong>bad query design</strong>.</p>
-<p>And it hurt.</p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-déjà-vu-from-sql-disasters-to-ai-chatbots">The déjà vu: from SQL disasters to AI chatbots<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#the-d%C3%A9j%C3%A0-vu-from-sql-disasters-to-ai-chatbots" class="hash-link" aria-label="Direct link to The déjà vu: from SQL disasters to AI chatbots" title="Direct link to The déjà vu: from SQL disasters to AI chatbots" translate="no">​</a></h2>
-<p>I was reading a <a href="https://www.linkedin.com/posts/basmondragon_building-the-chatbot-cost-3000-running-activity-7443190087657627649-5vRB?utm_source=share&amp;utm_medium=mcp.com.ai&amp;rcm=ACoAAAA1gDoBpVJUNNFy5MqYYMJrgNBgerk7TS4" target="_blank" rel="noopener noreferrer" class="">LinkedIn post</a> about a chatbot that cost <strong>$3K to build... and $28K/month to run</strong>.</p>
-<p>And instantly, I had flashbacks.</p>
-<p>To teams building <strong>dynamic SQL queries</strong> like this:</p>
-<div class="language-sql codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-sql codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><span class="token-line" style="color:#393A34"><span class="token keyword" style="color:#00009f">SELECT</span><span class="token plain"> </span><span class="token operator" style="color:#393A34">*</span><span class="token plain"> </span><span class="token keyword" style="color:#00009f">FROM</span><span class="token plain"> users </span><span class="token keyword" style="color:#00009f">WHERE</span><span class="token plain"> name </span><span class="token operator" style="color:#393A34">=</span><span class="token plain"> </span><span class="token string" style="color:#e3116c">'Adrian'</span><br></span></code></pre></div></div>
-<p>But instead of using parameters, they would literally <strong>inject values into strings</strong>:</p>
-<div class="language-sql codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-sql codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><span class="token-line" style="color:#393A34"><span class="token string" style="color:#e3116c">"SELECT * FROM users WHERE name = '"</span><span class="token plain"> </span><span class="token operator" style="color:#393A34">+</span><span class="token plain"> userInput </span><span class="token operator" style="color:#393A34">+</span><span class="token plain"> </span><span class="token string" style="color:#e3116c">"'"</span><br></span></code></pre></div></div>
-<p>At first, everything worked.</p>
-<p>Then scale happened.</p>
-<p>And everything broke.</p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="what-went-wrong-back-then-and-now">What went wrong back then (and now)<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#what-went-wrong-back-then-and-now" class="hash-link" aria-label="Direct link to What went wrong back then (and now)" title="Direct link to What went wrong back then (and now)" translate="no">​</a></h2>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="1-every-query-looked-new-to-the-database">1. Every query looked "new" to the database<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#1-every-query-looked-new-to-the-database" class="hash-link" aria-label="Direct link to 1. Every query looked &quot;new&quot; to the database" title="Direct link to 1. Every query looked &quot;new&quot; to the database" translate="no">​</a></h3>
-<p>Databases rely on <strong><a href="https://docs.cloud.google.com/spanner/docs/query-execution-plans" target="_blank" rel="noopener noreferrer" class="">query plan</a> caching</strong>.</p>
-<p>When you use <a href="https://www.postgresql.org/docs/current/sql-prepare.html" target="_blank" rel="noopener noreferrer" class="">prepared statements</a>, the database sees:</p>
-<div class="language-sql codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-sql codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><span class="token-line" style="color:#393A34"><span class="token keyword" style="color:#00009f">SELECT</span><span class="token plain"> </span><span class="token operator" style="color:#393A34">*</span><span class="token plain"> </span><span class="token keyword" style="color:#00009f">FROM</span><span class="token plain"> users </span><span class="token keyword" style="color:#00009f">WHERE</span><span class="token plain"> name </span><span class="token operator" style="color:#393A34">=</span><span class="token plain"> ?</span><br></span></code></pre></div></div>
-<p>It builds a plan once → reuses it forever.</p>
-<p>But with dynamic queries?</p>
-<p>Every variation is a <strong>brand new query</strong>:</p>
-<div class="language-sql codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-sql codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><span class="token-line" style="color:#393A34"><span class="token keyword" style="color:#00009f">SELECT</span><span class="token plain"> </span><span class="token operator" style="color:#393A34">*</span><span class="token plain"> </span><span class="token keyword" style="color:#00009f">FROM</span><span class="token plain"> users </span><span class="token keyword" style="color:#00009f">WHERE</span><span class="token plain"> name </span><span class="token operator" style="color:#393A34">=</span><span class="token plain"> </span><span class="token string" style="color:#e3116c">'John'</span><span class="token plain"></span><br></span><span class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token keyword" style="color:#00009f">SELECT</span><span class="token plain"> </span><span class="token operator" style="color:#393A34">*</span><span class="token plain"> </span><span class="token keyword" style="color:#00009f">FROM</span><span class="token plain"> users </span><span class="token keyword" style="color:#00009f">WHERE</span><span class="token plain"> name </span><span class="token operator" style="color:#393A34">=</span><span class="token plain"> </span><span class="token string" style="color:#e3116c">'Jane'</span><span class="token plain"></span><br></span><span class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token keyword" style="color:#00009f">SELECT</span><span class="token plain"> </span><span class="token operator" style="color:#393A34">*</span><span class="token plain"> </span><span class="token keyword" style="color:#00009f">FROM</span><span class="token plain"> users </span><span class="token keyword" style="color:#00009f">WHERE</span><span class="token plain"> name </span><span class="token operator" style="color:#393A34">=</span><span class="token plain"> </span><span class="token string" style="color:#e3116c">'Mike'</span><br></span></code></pre></div></div>
-<p>➡️ The database <strong>can't reuse the plan efficiently</strong><br>
-<!-- -->➡️ It recompiles again and again<br>
-<!-- -->➡️ Performance drops hard</p>
-<hr>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="2-complexity-kills-performance-silently">2. Complexity kills performance silently<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#2-complexity-kills-performance-silently" class="hash-link" aria-label="Direct link to 2. Complexity kills performance silently" title="Direct link to 2. Complexity kills performance silently" translate="no">​</a></h3>
-<p>The worse part?</p>
-<p>It doesn't fail immediately.</p>
-<p>It <strong>degrades slowly</strong>:</p>
-<ul>
-<li class="">CPU spikes</li>
-<li class="">Memory pressure increases</li>
-<li class="">Latency creeps up</li>
-<li class="">Costs rise quietly</li>
-</ul>
-<p>Until one day:</p>
-<blockquote>
-<p>"Why is everything so slow?"</p>
-</blockquote>
-<hr>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="3-scale-exposes-the-flaw">3. Scale exposes the flaw<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#3-scale-exposes-the-flaw" class="hash-link" aria-label="Direct link to 3. Scale exposes the flaw" title="Direct link to 3. Scale exposes the flaw" translate="no">​</a></h3>
-<p>At small scale:</p>
-<blockquote>
-<p>"It works fine."</p>
-</blockquote>
-<p>At real scale:</p>
-<blockquote>
-<p>"This is burning money."</p>
-</blockquote>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="now-look-at-the-chatbot-story-again">Now look at the chatbot story again<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#now-look-at-the-chatbot-story-again" class="hash-link" aria-label="Direct link to Now look at the chatbot story again" title="Direct link to Now look at the chatbot story again" translate="no">​</a></h2>
-<p>Same pattern. Different technology.</p>
-<p>Let's translate:</p>
-<table><thead><tr><th>Old SQL World</th><th>AI Chatbot World</th></tr></thead><tbody><tr><td>Dynamic queries</td><td>Every prompt treated as new</td></tr><tr><td>No prepared statements</td><td>No semantic caching</td></tr><tr><td>No query reuse</td><td>No deduplication</td></tr><tr><td>Recompile every time</td><td>Call expensive model every time</td></tr><tr><td>CPU/memory waste</td><td>Token cost explosion</td></tr></tbody></table>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-real-problem-treating-every-request-as-unique">The real problem: treating every request as unique<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#the-real-problem-treating-every-request-as-unique" class="hash-link" aria-label="Direct link to The real problem: treating every request as unique" title="Direct link to The real problem: treating every request as unique" translate="no">​</a></h2>
-<p>In the LinkedIn example:</p>
-<blockquote>
-<p>80% of queries were just <strong>variations of the same 12 questions</strong></p>
-</blockquote>
-<p>But the system treated them like:</p>
-<blockquote>
-<p>100% brand new problems.</p>
-</blockquote>
-<p>That's the mistake.</p>
-<p>Not the model.
-Not the infra.
-<strong>The design.</strong></p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-principle-we-forgot">The principle we forgot<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#the-principle-we-forgot" class="hash-link" aria-label="Direct link to The principle we forgot" title="Direct link to The principle we forgot" translate="no">​</a></h2>
-<blockquote>
-<p><strong>Systems should recognize patterns. Not ignore them.</strong></p>
-</blockquote>
-<p>Databases solved this years ago:</p>
-<ul>
-<li class="">Prepared statements</li>
-<li class="">Query plan caching</li>
-<li class="">Indexing strategies</li>
-</ul>
-<p>But in AI systems?</p>
-<p>We're back to:</p>
-<blockquote>
-<p>"Let's just send everything to the model."</p>
-</blockquote>
-<p>Unfortunately, that approach is a recipe for:</p>
-<ul>
-<li class="">High costs</li>
-<li class="">Unpredictable performance</li>
-<li class="">Scaling nightmares</li>
-</ul>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-modern-prepared-statements-for-ai">The modern "prepared statements" for AI<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#the-modern-prepared-statements-for-ai" class="hash-link" aria-label="Direct link to The modern &quot;prepared statements&quot; for AI" title="Direct link to The modern &quot;prepared statements&quot; for AI" translate="no">​</a></h2>
-<p>The fix they implemented is basically <strong>database engineering... applied to AI</strong>.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="1-semantic-cache-query-plan-cache-equivalent">1. Semantic cache (query plan cache equivalent)<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#1-semantic-cache-query-plan-cache-equivalent" class="hash-link" aria-label="Direct link to 1. Semantic cache (query plan cache equivalent)" title="Direct link to 1. Semantic cache (query plan cache equivalent)" translate="no">​</a></h3>
-<p>Instead of exact matches:</p>
-<ul>
-<li class="">Use embeddings</li>
-<li class="">Detect <strong>"close enough" questions</strong></li>
-<li class="">Return cached answers</li>
-</ul>
-<p>➡️ Same intent → same response<br>
-<!-- -->➡️ Zero model cost</p>
-<hr>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="2-response-templates-precomputed-queries">2. Response templates (precomputed queries)<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#2-response-templates-precomputed-queries" class="hash-link" aria-label="Direct link to 2. Response templates (precomputed queries)" title="Direct link to 2. Response templates (precomputed queries)" translate="no">​</a></h3>
-<p>For high-frequency questions:</p>
-<ul>
-<li class="">Predefine structured responses</li>
-<li class="">Skip the model entirely</li>
-</ul>
-<p>➡️ Instant responses<br>
-<!-- -->➡️ Predictable cost</p>
-<hr>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="3-model-routing-query-optimizer">3. Model routing (query optimizer)<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#3-model-routing-query-optimizer" class="hash-link" aria-label="Direct link to 3. Model routing (query optimizer)" title="Direct link to 3. Model routing (query optimizer)" translate="no">​</a></h3>
-<p>Not all queries deserve the same treatment:</p>
-<ul>
-<li class="">Simple → cheap model or cache</li>
-<li class="">Complex → expensive model</li>
-</ul>
-<p>➡️ Just like a query optimizer choosing execution paths</p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="business-impact-this-is-what-matters">Business impact (this is what matters)<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#business-impact-this-is-what-matters" class="hash-link" aria-label="Direct link to Business impact (this is what matters)" title="Direct link to Business impact (this is what matters)" translate="no">​</a></h2>
-<p>Let's translate this to what leaders actually care about:</p>
-<ul>
-<li class=""><strong>75% cost reduction</strong> ($28K → $7K/month)</li>
-<li class=""><strong>Faster response times</strong> (cache hits = instant)</li>
-<li class=""><strong>Better scalability</strong> (predictable cost curve)</li>
-<li class=""><strong>Lower operational risk</strong> (no runaway bills)</li>
-</ul>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-dangerous-illusion-cheap-ai-build">The dangerous illusion: "cheap AI build"<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#the-dangerous-illusion-cheap-ai-build" class="hash-link" aria-label="Direct link to The dangerous illusion: &quot;cheap AI build&quot;" title="Direct link to The dangerous illusion: &quot;cheap AI build&quot;" translate="no">​</a></h2>
-<p>Here's the uncomfortable truth:</p>
-<blockquote>
-<p>The build cost is a <strong>demo metric</strong>
-The run cost is a <strong>business metric</strong></p>
-</blockquote>
-<p>And most teams optimize for the wrong one. If you focus on building something quickly without considering the long-term costs, you might end up with a system that's expensive to operate. This is especially true in AI, where every model call can incur significant costs.</p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="why-this-keeps-happening">Why this keeps happening<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#why-this-keeps-happening" class="hash-link" aria-label="Direct link to Why this keeps happening" title="Direct link to Why this keeps happening" translate="no">​</a></h2>
-<p>Because AI development today feels like:</p>
-<ul>
-<li class="">Early web development</li>
-<li class="">Early microservices</li>
-<li class="">Early cloud adoption</li>
-</ul>
-<p>Everyone is focused on:</p>
-<blockquote>
-<p>"Can we make it work?"</p>
-</blockquote>
-<p>Instead of:</p>
-<blockquote>
-<p>"Can we make it scale?"</p>
-</blockquote>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="history-repeating-itself">History repeating itself<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#history-repeating-itself" class="hash-link" aria-label="Direct link to History repeating itself" title="Direct link to History repeating itself" translate="no">​</a></h2>
-<p>We've seen this before:</p>
-<ul>
-<li class="">Monoliths → microservices chaos</li>
-<li class="">Cloud → bill shock</li>
-<li class="">APIs → integration sprawl</li>
-</ul>
-<p>Now:</p>
-<blockquote>
-<p>AI → <strong>token burn without control</strong></p>
-</blockquote>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-shift-from-ai-features-to-ai-systems">The shift: from "AI features" to "AI systems"<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#the-shift-from-ai-features-to-ai-systems" class="hash-link" aria-label="Direct link to The shift: from &quot;AI features&quot; to &quot;AI systems&quot;" title="Direct link to The shift: from &quot;AI features&quot; to &quot;AI systems&quot;" translate="no">​</a></h2>
-<p>If you're building AI in production, this is the mindset shift:</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="-old-thinking">❌ Old thinking<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#-old-thinking" class="hash-link" aria-label="Direct link to ❌ Old thinking" title="Direct link to ❌ Old thinking" translate="no">​</a></h3>
-<ul>
-<li class="">Every request is unique</li>
-<li class="">Let the model handle it</li>
-<li class="">Optimize later</li>
-</ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="-new-thinking">✅ New thinking<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#-new-thinking" class="hash-link" aria-label="Direct link to ✅ New thinking" title="Direct link to ✅ New thinking" translate="no">​</a></h3>
-<ul>
-<li class="">Most requests are patterns</li>
-<li class="">Design for reuse first</li>
-<li class="">Control cost at the architecture level</li>
-</ul>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="where-this-connects-to-mcp">Where this connects to MCP<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#where-this-connects-to-mcp" class="hash-link" aria-label="Direct link to Where this connects to MCP" title="Direct link to Where this connects to MCP" translate="no">​</a></h2>
-<p>This is exactly where <strong>MCP + API-first design</strong> changes the game.</p>
-<p>Instead of:</p>
-<blockquote>
-<p>Unstructured prompts → expensive model calls</p>
-</blockquote>
-<p>You move toward:</p>
-<ul>
-<li class="">Structured tools</li>
-<li class="">Deterministic workflows</li>
-<li class="">Reusable operations</li>
-</ul>
-<p>➡️ The system becomes <strong>predictable</strong><br>
-<!-- -->➡️ Costs become <strong>controllable</strong><br>
-<!-- -->➡️ Behavior becomes <strong>auditable</strong></p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-takeaway-dont-ignore-this">The takeaway (don't ignore this)<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#the-takeaway-dont-ignore-this" class="hash-link" aria-label="Direct link to The takeaway (don't ignore this)" title="Direct link to The takeaway (don't ignore this)" translate="no">​</a></h2>
-<blockquote>
-<p>If your AI system treats every request as new...
-your bill will grow faster than your users.</p>
-</blockquote>
-<p>And the worst part?</p>
-<p>You won't notice until it's already expensive.</p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="final-thought">Final thought<a href="https://mcp.com.ai/cost-optimization/lessons-from-database-applied-to-ai#final-thought" class="hash-link" aria-label="Direct link to Final thought" title="Direct link to Final thought" translate="no">​</a></h2>
-<p>We didn't fix dynamic SQL because it was "cool."</p>
-<p>We fixed it because:</p>
-<blockquote>
-<p>It was inefficient, unsafe, and impossible to scale.</p>
-</blockquote>
-<p>AI systems are hitting that exact same moment.</p>
-<p>The teams that win won't be the ones with the smartest models.</p>
-<p>They'll be the ones who remember:</p>
-<blockquote>
-<p><strong>Efficiency is architecture, not an afterthought.</strong></p>
-</blockquote>
-<p>How are you designing your AI system to recognize patterns instead of treating every request as unique?</p>]]></content>
-        <author>
-            <name>Adrian Escutia</name>
-            <uri>https://adrian.escutia.me</uri>
-        </author>
-        <category label="Cost Optimization" term="Cost Optimization"/>
-        <category label="Agentic AI" term="Agentic AI"/>
-        <category label="MCP at Scale" term="MCP at Scale"/>
-        <category label="Architecture" term="Architecture"/>
-    </entry>
-    <entry>
-        <title type="html"><![CDATA[AI Automation in Enterprises: The Shift from Experimentation to Operations]]></title>
-        <id>https://mcp.com.ai/ai-automation-in-enterprises</id>
-        <link href="https://mcp.com.ai/ai-automation-in-enterprises"/>
-        <updated>2026-03-15T16:53:39.000Z</updated>
-        <summary type="html"><![CDATA[How large organizations are evolving their AI strategies from scattered experimentation to structured operational platforms, and why integration architecture is becoming the critical factor for success.]]></summary>
-        <content type="html"><![CDATA[
-<p><strong>Enterprise AI is entering a new phase.</strong>
-Not the hype phase. Not the experimentation phase. The <strong>operational phase</strong> — where organizations must make AI safe, governed, and useful for real teams.</p>
-<p>Over the last year, a clear pattern has emerged inside large enterprises experimenting with AI automation. What starts as scattered experimentation quickly evolves into a structured platform strategy.</p>
-<p>The organizations that succeed are not the ones deploying the best model.
-They are the ones <strong>building the right architecture around the model.</strong></p>
-<p>And that architecture almost always follows the same evolution.</p>
-<hr>
-<p>In many large organizations today, AI adoption is moving through three recognizable phases.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="phase-1--ai-experimentation">Phase 1 — AI Experimentation<a href="https://mcp.com.ai/ai-automation-in-enterprises#phase-1--ai-experimentation" class="hash-link" aria-label="Direct link to Phase 1 — AI Experimentation" title="Direct link to Phase 1 — AI Experimentation" translate="no">​</a></h3>
-<p>This is the discovery phase.</p>
-<p>Teams explore tools like:</p>
-<ul>
-<li class="">open-source LLM frameworks</li>
-<li class="">local model hosting</li>
-<li class="">developer AI assistants</li>
-<li class="">simple workflow builders</li>
-<li class="">prototype chat interfaces</li>
-</ul>
-<p>The goal is simple:</p>
-<p><strong>Understand what AI can do.</strong></p>
-<p>Developers experiment.
-Innovation teams build proofs of concept.
-Some teams automate small tasks.</p>
-<p>At this stage, the environment looks chaotic — many tools, many ideas, little governance.</p>
-<p>But experimentation is necessary.</p>
-<p>It helps organizations learn where AI creates real value.</p>
-<hr>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="phase-2--governance-and-platform-infrastructure">Phase 2 — Governance and Platform Infrastructure<a href="https://mcp.com.ai/ai-automation-in-enterprises#phase-2--governance-and-platform-infrastructure" class="hash-link" aria-label="Direct link to Phase 2 — Governance and Platform Infrastructure" title="Direct link to Phase 2 — Governance and Platform Infrastructure" translate="no">​</a></h3>
-<p>Once experimentation shows value, leadership begins asking harder questions.</p>
-<p>Questions like:</p>
-<ul>
-<li class="">Where are these models running?</li>
-<li class="">Who has access to sensitive data?</li>
-<li class="">How do we audit AI decisions?</li>
-<li class="">How do we prevent security risks?</li>
-<li class="">How do we ensure regulatory compliance?</li>
-</ul>
-<p>This is when <strong>enterprise AI platforms emerge</strong>.</p>
-<p>Instead of scattered experiments, organizations build structured environments that include:</p>
-<ul>
-<li class="">model infrastructure</li>
-<li class="">access monitoring</li>
-<li class="">governance controls</li>
-<li class="">compliance frameworks</li>
-<li class="">internal tooling</li>
-</ul>
-<p>The focus shifts from experimentation to <strong>control and stability</strong>.</p>
-<p>This is also where concepts like <strong><a href="https://hai.stanford.edu/news/ai-sovereigntys-definitional-dilemma" target="_blank" rel="noopener noreferrer" class="">AI sovereignty</a></strong> become central.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="phase-3--real-automation-and-integration">Phase 3 — Real Automation and Integration<a href="https://mcp.com.ai/ai-automation-in-enterprises#phase-3--real-automation-and-integration" class="hash-link" aria-label="Direct link to Phase 3 — Real Automation and Integration" title="Direct link to Phase 3 — Real Automation and Integration" translate="no">​</a></h3>
-<p>This is where things get interesting. With a governed platform in place, organizations can finally focus on making AI useful for real teams.</p>
-<p>The focus shifts from:</p>
-<p><em>"What can the model answer?"</em></p>
-<p>to</p>
-<p><em>"What can AI actually do inside the business?"</em></p>
-<p>This is where <strong>integration architecture becomes critical.</strong> AI is only useful when it can interact with internal systems — APIs, databases, analytics platforms, CRMs, ticketing tools, and more.</p>
-<p>That means:</p>
-<p>• automating workflows
-• querying internal systems
-• generating operational reports
-• coordinating actions across tools</p>
-<p>And this reveals the real bottleneck in enterprise AI adoption: <strong>integration.</strong></p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="ai-sovereignty-strategic-priority">AI Sovereignty, Strategic Priority<a href="https://mcp.com.ai/ai-automation-in-enterprises#ai-sovereignty-strategic-priority" class="hash-link" aria-label="Direct link to AI Sovereignty, Strategic Priority" title="Direct link to AI Sovereignty, Strategic Priority" translate="no">​</a></h2>
-<p>For regulated industries — telecom, finance, healthcare, government — AI cannot operate as a black box.</p>
-<p>Organizations need control over:</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="compute-sovereignty">Compute Sovereignty<a href="https://mcp.com.ai/ai-automation-in-enterprises#compute-sovereignty" class="hash-link" aria-label="Direct link to Compute Sovereignty" title="Direct link to Compute Sovereignty" translate="no">​</a></h3>
-<p>Models must run on <strong>trusted infrastructure</strong>.</p>
-<p>Sometimes that means private cloud.
-Sometimes internal clusters.
-Sometimes controlled hybrid environments.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="data-sovereignty">Data Sovereignty<a href="https://mcp.com.ai/ai-automation-in-enterprises#data-sovereignty" class="hash-link" aria-label="Direct link to Data Sovereignty" title="Direct link to Data Sovereignty" translate="no">​</a></h3>
-<p>Sensitive information must remain within enterprise boundaries.</p>
-<p>This includes:</p>
-<ul>
-<li class="">customer data</li>
-<li class="">operational systems</li>
-<li class="">internal documentation</li>
-<li class="">proprietary analytics</li>
-</ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="software-sovereignty">Software Sovereignty<a href="https://mcp.com.ai/ai-automation-in-enterprises#software-sovereignty" class="hash-link" aria-label="Direct link to Software Sovereignty" title="Direct link to Software Sovereignty" translate="no">​</a></h3>
-<p>Enterprises cannot depend entirely on a single vendor ecosystem.</p>
-<p>They need modular architectures that allow them to:</p>
-<ul>
-<li class="">switch providers</li>
-<li class="">replace components</li>
-<li class="">maintain long-term platform control</li>
-</ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="operational-sovereignty">Operational Sovereignty<a href="https://mcp.com.ai/ai-automation-in-enterprises#operational-sovereignty" class="hash-link" aria-label="Direct link to Operational Sovereignty" title="Direct link to Operational Sovereignty" translate="no">​</a></h3>
-<p>Every AI action must be:</p>
-<ul>
-<li class="">auditable</li>
-<li class="">observable</li>
-<li class="">governed</li>
-</ul>
-<p>Without these capabilities, large organizations simply cannot deploy AI safely.</p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-real-enterprise-ai-architecture">The Real Enterprise AI Architecture<a href="https://mcp.com.ai/ai-automation-in-enterprises#the-real-enterprise-ai-architecture" class="hash-link" aria-label="Direct link to The Real Enterprise AI Architecture" title="Direct link to The Real Enterprise AI Architecture" translate="no">​</a></h2>
-<p>Many people imagine enterprise AI as a single platform.</p>
-<p>The reality is very different.</p>
-<p>Enterprise AI typically operates as a <strong>layered architecture</strong>.</p>
-<p><img decoding="async" loading="lazy" alt="Enterprise AI Architecture" src="https://mcp.com.ai/assets/images/enterprise-ai-architecture-governance-e675831aa9d6dadfb72a1787d9ff7bb5.png" width="992" height="1075" class="img_ev3q"></p>
-<p>A typical enterprise AI stack looks something like this.</p>
-<hr>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="layer-1--business-users-and-educated-consumers">Layer 1 — Business Users and Educated Consumers<a href="https://mcp.com.ai/ai-automation-in-enterprises#layer-1--business-users-and-educated-consumers" class="hash-link" aria-label="Direct link to Layer 1 — Business Users and Educated Consumers" title="Direct link to Layer 1 — Business Users and Educated Consumers" translate="no">​</a></h3>
-<p>At the top of the stack are the people who actually need automation.</p>
-<p>Some are not AI engineers, but they are the ones who will benefit most from AI-driven automation, and must educate themselves on how to use it effectively.</p>
-<p>They are:</p>
-<ul>
-<li class="">operations teams</li>
-<li class="">product managers</li>
-<li class="">analysts</li>
-<li class="">support teams</li>
-<li class="">internal platform users</li>
-</ul>
-<p>Their needs are practical.</p>
-<p>They want to:</p>
-<ul>
-<li class="">automate repetitive work</li>
-<li class="">query internal systems</li>
-<li class="">generate reports</li>
-<li class="">coordinate workflows</li>
-<li class="">retrieve operational data</li>
-</ul>
-<p>Most of them prefer <strong>natural language interactions</strong> rather than APIs.</p>
-<hr>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="layer-2--applications-and-ai-interfaces">Layer 2 — Applications and AI Interfaces<a href="https://mcp.com.ai/ai-automation-in-enterprises#layer-2--applications-and-ai-interfaces" class="hash-link" aria-label="Direct link to Layer 2 — Applications and AI Interfaces" title="Direct link to Layer 2 — Applications and AI Interfaces" translate="no">​</a></h3>
-<p>Users interact with AI through various interfaces.</p>
-<p>Examples include:</p>
-<ul>
-<li class="">enterprise chat assistants</li>
-<li class="">internal AI portals</li>
-<li class="">conversational automation tools</li>
-<li class="">developer AI environments</li>
-</ul>
-<p>These interfaces translate human requests into structured actions.</p>
-<p>But by themselves, they cannot automate anything.</p>
-<p>They still need systems behind them.</p>
-<hr>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="layer-3--agent-and-workflow-engines">Layer 3 — Agent and Workflow Engines<a href="https://mcp.com.ai/ai-automation-in-enterprises#layer-3--agent-and-workflow-engines" class="hash-link" aria-label="Direct link to Layer 3 — Agent and Workflow Engines" title="Direct link to Layer 3 — Agent and Workflow Engines" translate="no">​</a></h3>
-<p>This layer orchestrates automation.</p>
-<p>Typical responsibilities include:</p>
-<ul>
-<li class="">coordinating multiple AI steps</li>
-<li class="">executing workflows</li>
-<li class="">managing task dependencies</li>
-<li class="">invoking tools</li>
-<li class="">connecting actions together</li>
-</ul>
-<p>Examples of capabilities in this layer include:</p>
-<ul>
-<li class="">workflow builders</li>
-<li class="">automation orchestration</li>
-<li class="">agent coordination</li>
-<li class="">task routing</li>
-</ul>
-<p>This layer turns a single AI response into <strong>a sequence of actions</strong>.</p>
-<hr>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="layer-4--integration-layer">Layer 4 — Integration Layer<a href="https://mcp.com.ai/ai-automation-in-enterprises#layer-4--integration-layer" class="hash-link" aria-label="Direct link to Layer 4 — Integration Layer" title="Direct link to Layer 4 — Integration Layer" translate="no">​</a></h3>
-<p>This is where the real value appears.</p>
-<p>AI becomes powerful only when it can interact with enterprise systems.</p>
-<p>Examples include:</p>
-<ul>
-<li class="">internal APIs</li>
-<li class="">operational platforms</li>
-<li class="">databases</li>
-<li class="">analytics services</li>
-<li class="">CRM systems</li>
-<li class="">ticketing tools</li>
-</ul>
-<p>Without integration, AI remains just a chatbot.</p>
-<p>With integration, it becomes <strong>an operational automation engine.</strong></p>
-<p>This is where <strong>standardized integration protocols</strong> become extremely important.</p>
-<p>Instead of every team writing custom AI integrations, organizations benefit from exposing internal capabilities through standardized interfaces that agents can discover and use safely.</p>
-<p>Protocols designed for AI-native integrations are emerging as a key component of this architecture.</p>
-<hr>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="layer-5--ai-platform-infrastructure">Layer 5 — AI Platform Infrastructure<a href="https://mcp.com.ai/ai-automation-in-enterprises#layer-5--ai-platform-infrastructure" class="hash-link" aria-label="Direct link to Layer 5 — AI Platform Infrastructure" title="Direct link to Layer 5 — AI Platform Infrastructure" translate="no">​</a></h3>
-<p>Below the integration layer sits the model infrastructure.</p>
-<p>This includes:</p>
-<ul>
-<li class="">hosted models</li>
-<li class="">internal LLM clusters</li>
-<li class="">inference services</li>
-<li class="">evaluation pipelines</li>
-</ul>
-<p>These platforms provide the raw AI capabilities.</p>
-<p>But by themselves they do not solve business problems.</p>
-<p>They simply power the higher layers.</p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="governance-and-security--a-cross-cutting-vertical">Governance and Security — A Cross-Cutting Vertical<a href="https://mcp.com.ai/ai-automation-in-enterprises#governance-and-security--a-cross-cutting-vertical" class="hash-link" aria-label="Direct link to Governance and Security — A Cross-Cutting Vertical" title="Direct link to Governance and Security — A Cross-Cutting Vertical" translate="no">​</a></h2>
-<p>Governance is not a separate layer. It is a vertical capability that spans the entire stack.</p>
-<p>This includes:</p>
-<ul>
-<li class="">access monitoring</li>
-<li class="">model evaluation</li>
-<li class="">data privacy enforcement</li>
-<li class="">compliance auditing</li>
-<li class="">usage tracking</li>
-<li class="">AI policy enforcement</li>
-</ul>
-<p>For regulated industries, governance is not optional.</p>
-<p>It is the <strong>foundation that allows AI to exist in production.</strong></p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="making-ai-useful-for-non-technical-teams">Making AI Useful for Non-Technical Teams<a href="https://mcp.com.ai/ai-automation-in-enterprises#making-ai-useful-for-non-technical-teams" class="hash-link" aria-label="Direct link to Making AI Useful for Non-Technical Teams" title="Direct link to Making AI Useful for Non-Technical Teams" translate="no">​</a></h2>
-<p>The technology itself is rarely the biggest obstacle.</p>
-<p>The real challenge is <strong>usability.</strong>, making AI useful for non-technical teams.</p>
-<p>Enterprise AI systems must serve people who are not developers.</p>
-<p>Typical users include:</p>
-<ul>
-<li class="">business analysts</li>
-<li class="">operations managers</li>
-<li class="">product teams</li>
-<li class="">support teams</li>
-<li class="">strategy groups</li>
-</ul>
-<p>These users often ask for things like:</p>
-<ul>
-<li class="">"Pull customer metrics from three systems and generate a weekly report."</li>
-<li class="">"Find all tickets related to this issue and summarize root causes."</li>
-<li class="">"Create a workflow to notify teams when system health drops."</li>
-</ul>
-<p>They do not want to write code.</p>
-<p>They want <strong>AI to interact with enterprise systems safely on their behalf.</strong></p>
-<p>This is where agent-based workflows combined with standardized integrations become powerful.</p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="why-integration-becomes-the-bottleneck">Why Integration Becomes the Bottleneck<a href="https://mcp.com.ai/ai-automation-in-enterprises#why-integration-becomes-the-bottleneck" class="hash-link" aria-label="Direct link to Why Integration Becomes the Bottleneck" title="Direct link to Why Integration Becomes the Bottleneck" translate="no">​</a></h2>
-<p>In almost every enterprise AI deployment, the same pattern emerges.</p>
-<p>The hardest problem is not the model.</p>
-<p>It is <strong>connecting AI to internal systems safely.</strong></p>
-<p>Organizations quickly discover challenges like:</p>
-<ul>
-<li class="">inconsistent APIs</li>
-<li class="">authentication complexity</li>
-<li class="">governance restrictions</li>
-<li class="">data access limitations</li>
-<li class="">fragmented internal tooling</li>
-</ul>
-<p>Each integration becomes a mini-project.</p>
-<p>This slows down adoption dramatically.</p>
-<p>To scale AI automation, enterprises need <strong>repeatable integration patterns</strong>.</p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-rise-of-ai-native-integration-protocols">The Rise of AI-Native Integration Protocols<a href="https://mcp.com.ai/ai-automation-in-enterprises#the-rise-of-ai-native-integration-protocols" class="hash-link" aria-label="Direct link to The Rise of AI-Native Integration Protocols" title="Direct link to The Rise of AI-Native Integration Protocols" translate="no">​</a></h2>
-<p>To address this problem, a new category of integration protocols is emerging.</p>
-<p>These protocols are designed specifically for <strong>AI agents interacting with enterprise systems.</strong></p>
-<p>Instead of building custom integrations for every tool, organizations expose capabilities through standardized interfaces that agents can:</p>
-<ul>
-<li class="">discover automatically</li>
-<li class="">understand programmatically</li>
-<li class="">invoke safely</li>
-</ul>
-<p>This approach creates several advantages.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="discoverability">Discoverability<a href="https://mcp.com.ai/ai-automation-in-enterprises#discoverability" class="hash-link" aria-label="Direct link to Discoverability" title="Direct link to Discoverability" translate="no">​</a></h3>
-<p>Agents can inspect available capabilities dynamically.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="standardized-schemas">Standardized schemas<a href="https://mcp.com.ai/ai-automation-in-enterprises#standardized-schemas" class="hash-link" aria-label="Direct link to Standardized schemas" title="Direct link to Standardized schemas" translate="no">​</a></h3>
-<p>Tools expose structured definitions of what they can do.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="reduced-integration-work">Reduced integration work<a href="https://mcp.com.ai/ai-automation-in-enterprises#reduced-integration-work" class="hash-link" aria-label="Direct link to Reduced integration work" title="Direct link to Reduced integration work" translate="no">​</a></h3>
-<p>Developers implement once instead of building custom connectors repeatedly.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="safer-automation">Safer automation<a href="https://mcp.com.ai/ai-automation-in-enterprises#safer-automation" class="hash-link" aria-label="Direct link to Safer automation" title="Direct link to Safer automation" translate="no">​</a></h3>
-<p>Governance controls can operate at the protocol level.</p>
-<p>These characteristics make integration layers far more scalable.</p>
-<p>In practice, many organizations are starting to implement architectures where <strong>AI agents interact with internal systems through standardized tool interfaces exposed via integration servers.</strong></p>
-<p>This pattern simplifies automation while maintaining enterprise security requirements.</p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-next-evolution-agent-ecosystems">The Next Evolution: Agent Ecosystems<a href="https://mcp.com.ai/ai-automation-in-enterprises#the-next-evolution-agent-ecosystems" class="hash-link" aria-label="Direct link to The Next Evolution: Agent Ecosystems" title="Direct link to The Next Evolution: Agent Ecosystems" translate="no">​</a></h2>
-<p>As enterprise AI platforms mature, another pattern is becoming clear.</p>
-<p>AI systems are evolving from <strong>chat interfaces</strong> into <strong>agent ecosystems.</strong></p>
-<p>Instead of a single assistant answering questions, organizations are deploying networks of agents that can:</p>
-<ul>
-<li class="">execute workflows</li>
-<li class="">retrieve information</li>
-<li class="">coordinate systems</li>
-<li class="">trigger automations</li>
-<li class="">generate insights</li>
-</ul>
-<p>These agents rely heavily on integration layers that expose enterprise capabilities in a consistent way.</p>
-<p>Without this layer, agents cannot operate effectively.</p>
-<p>With it, organizations unlock entirely new automation capabilities.</p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="practical-guidelines-for-enterprise-ai-adoption">Practical Guidelines for Enterprise AI Adoption<a href="https://mcp.com.ai/ai-automation-in-enterprises#practical-guidelines-for-enterprise-ai-adoption" class="hash-link" aria-label="Direct link to Practical Guidelines for Enterprise AI Adoption" title="Direct link to Practical Guidelines for Enterprise AI Adoption" translate="no">​</a></h2>
-<p>Based on what many organizations are experiencing today, several guidelines are emerging.</p>
-<hr>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="1-governance-must-come-first">1. Governance must come first<a href="https://mcp.com.ai/ai-automation-in-enterprises#1-governance-must-come-first" class="hash-link" aria-label="Direct link to 1. Governance must come first" title="Direct link to 1. Governance must come first" translate="no">​</a></h3>
-<p>AI cannot scale without security and compliance frameworks.</p>
-<p>Governance must be built into the architecture from the beginning.</p>
-<hr>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="2-open-experimentation-accelerates-learning">2. Open experimentation accelerates learning<a href="https://mcp.com.ai/ai-automation-in-enterprises#2-open-experimentation-accelerates-learning" class="hash-link" aria-label="Direct link to 2. Open experimentation accelerates learning" title="Direct link to 2. Open experimentation accelerates learning" translate="no">​</a></h3>
-<p>Early experimentation with open tools helps teams understand real use cases quickly.</p>
-<p>Controlled environments allow safe exploration.</p>
-<hr>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="3-integration-architecture-determines-success">3. Integration architecture determines success<a href="https://mcp.com.ai/ai-automation-in-enterprises#3-integration-architecture-determines-success" class="hash-link" aria-label="Direct link to 3. Integration architecture determines success" title="Direct link to 3. Integration architecture determines success" translate="no">​</a></h3>
-<p>AI becomes useful only when it connects to enterprise systems.</p>
-<p>Organizations should design integration layers intentionally.</p>
-<hr>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="4-modular-architectures-outperform-monolithic-platforms">4. Modular architectures outperform monolithic platforms<a href="https://mcp.com.ai/ai-automation-in-enterprises#4-modular-architectures-outperform-monolithic-platforms" class="hash-link" aria-label="Direct link to 4. Modular architectures outperform monolithic platforms" title="Direct link to 4. Modular architectures outperform monolithic platforms" translate="no">​</a></h3>
-<p>Successful AI environments combine multiple specialized tools rather than relying on a single vendor solution.</p>
-<hr>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="5-agent-workflows-unlock-real-automation">5. Agent workflows unlock real automation<a href="https://mcp.com.ai/ai-automation-in-enterprises#5-agent-workflows-unlock-real-automation" class="hash-link" aria-label="Direct link to 5. Agent workflows unlock real automation" title="Direct link to 5. Agent workflows unlock real automation" translate="no">​</a></h3>
-<p>The future of enterprise AI is not chatbots.</p>
-<p>It is <strong>AI-driven operational workflows.</strong></p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-quiet-cornerstone-of-enterprise-ai">The Quiet Cornerstone of Enterprise AI<a href="https://mcp.com.ai/ai-automation-in-enterprises#the-quiet-cornerstone-of-enterprise-ai" class="hash-link" aria-label="Direct link to The Quiet Cornerstone of Enterprise AI" title="Direct link to The Quiet Cornerstone of Enterprise AI" translate="no">​</a></h2>
-<p>If there is one architectural insight becoming increasingly clear, it is this:</p>
-<p><strong>The integration layer determines whether enterprise AI succeeds or fails.</strong></p>
-<p>Without structured integration patterns, AI systems remain isolated assistants.</p>
-<p>With the right integration architecture, they become <strong>automation engines capable of transforming enterprise operations.</strong></p>
-<p>Protocols designed for AI-native integrations are rapidly becoming the cornerstone of this layer.</p>
-<p>They provide a standardized way to expose enterprise systems to AI agents safely, enabling scalable automation without rewriting integrations repeatedly.</p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-path-forward">The Path Forward<a href="https://mcp.com.ai/ai-automation-in-enterprises#the-path-forward" class="hash-link" aria-label="Direct link to The Path Forward" title="Direct link to The Path Forward" translate="no">​</a></h2>
-<p>Over the next few years, enterprise AI platforms will likely converge toward a common architecture:</p>
-<ul>
-<li class="">governed model infrastructure</li>
-<li class="">modular orchestration layers</li>
-<li class="">AI-native integration protocols</li>
-<li class="">agent-driven workflows</li>
-<li class="">business-accessible automation interfaces</li>
-</ul>
-<p>The organizations that embrace this architecture early will move faster.</p>
-<p>Not because they have better models.</p>
-<p>But because they have built the <strong>platform that allows AI to operate safely across the enterprise.</strong></p>
-<p>And once that platform exists, automation stops being an experiment.</p>
-<p>It becomes <strong>a new operating model for the business.</strong></p>
-<hr>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="faq-enterprise-ai-automation-and-architecture">FAQ: Enterprise AI automation and architecture<a href="https://mcp.com.ai/ai-automation-in-enterprises#faq-enterprise-ai-automation-and-architecture" class="hash-link" aria-label="Direct link to FAQ: Enterprise AI automation and architecture" title="Direct link to FAQ: Enterprise AI automation and architecture" translate="no">​</a></h2>
-<p><strong>Q: What is enterprise AI automation?</strong><br>
-<!-- -->A: Enterprise AI automation is the use of AI systems, agents, and workflows to execute business tasks across internal tools, data sources, and operational systems in a governed and secure way.</p>
-<p><strong>Q: Why are enterprises moving from AI experimentation to AI operations?</strong><br>
-<!-- -->A: Once early pilots show value, organizations need security, compliance, observability, and repeatable delivery. The focus shifts from trying AI tools to building a governed operating platform.</p>
-<p><strong>Q: What does a typical enterprise AI architecture look like?</strong><br>
-<!-- -->A: It usually includes business users, AI interfaces, agent and workflow engines, an integration layer connected to enterprise systems, and AI platform infrastructure. Governance and security span all of these as a cross-cutting vertical.</p>
-<p><strong>Q: Why is governance not optional in enterprise AI?</strong><br>
-<!-- -->A: Enterprise AI must be auditable, observable, privacy-aware, and compliant before it can be trusted in production, especially in regulated industries such as finance, healthcare, telecom, and government.</p>
-<p><strong>Q: What is AI sovereignty in enterprise AI?</strong><br>
-<!-- -->A: AI sovereignty means retaining control over compute, data, software choices, and operations so the enterprise can run AI in a trusted, governable, and vendor-resilient way.</p>
-<p><strong>Q: Why does the integration layer determine enterprise AI success?</strong><br>
-<!-- -->A: AI creates business value only when it can safely interact with internal systems. Without integration, it remains a chatbot. With integration, it becomes an operational automation engine.</p>
-<p><strong>Q: What is the biggest challenge in enterprise AI adoption?</strong><br>
-<!-- -->A: In most organizations, the biggest challenge is not the model. It is making AI useful for non-technical teams while connecting it safely to enterprise systems through repeatable integration patterns.</p>
-<p><strong>Q: What are AI-native integration protocols?</strong><br>
-<!-- -->A: They are standardized ways for AI agents to discover, understand, and invoke enterprise capabilities safely, reducing custom integration work and making automation more scalable.</p>
-<p><strong>Q: What is the future of enterprise AI platforms?</strong><br>
-<!-- -->A: The architecture is converging toward governed model infrastructure, modular orchestration, AI-native integration protocols, agent-driven workflows, and business-accessible automation interfaces.</p>]]></content>
-        <author>
-            <name>Adrian Escutia</name>
-            <uri>https://adrian.escutia.me</uri>
-        </author>
-        <category label="Agentic AI" term="Agentic AI"/>
-        <category label="Platform Engineering" term="Platform Engineering"/>
-        <category label="MCP at Scale" term="MCP at Scale"/>
-        <category label="Architecture" term="Architecture"/>
     </entry>
 </feed>
