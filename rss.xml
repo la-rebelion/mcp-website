@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?><?xml-stylesheet type="text/xsl" href="rss.xsl"?>
 <rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
     <channel>
-        <title>The control plane for MCP in real environments Blog</title>
+        <title>MCP.com.ai Blog</title>
         <link>https://mcp.com.ai</link>
-        <description>The control plane for MCP in real environments Blog</description>
+        <description>MCP.com.ai Blog</description>
         <lastBuildDate>Fri, 18 Dec 2026 00:00:00 GMT</lastBuildDate>
         <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
         <generator>https://github.com/jpmonette/feed</generator>

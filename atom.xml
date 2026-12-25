@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?><?xml-stylesheet type="text/xsl" href="atom.xsl"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
     <id>https://mcp.com.ai</id>
-    <title>The control plane for MCP in real environments Blog</title>
+    <title>MCP.com.ai Blog</title>
     <updated>2026-12-18T00:00:00.000Z</updated>
     <generator>https://github.com/jpmonette/feed</generator>
     <link rel="alternate" href="https://mcp.com.ai"/>
-    <subtitle>The control plane for MCP in real environments Blog</subtitle>
+    <subtitle>MCP.com.ai Blog</subtitle>
     <icon>https://mcp.com.ai/img/favicon.ico</icon>
     <entry>
         <title type="html"><![CDATA[MCP Governance: 7 Pain Points of Managing MCP Servers at Scale]]></title>
