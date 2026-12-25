@@ -15,9 +15,9 @@ const publicSiteOrigin =
 const selfServeCheckout = process.env.HAPI_SELF_SERVE_CHECKOUT === "true";
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 const config: Config = {
-  title: "The control plane for MCP in real environments",
+  title: "MCP.com.ai",
   tagline:
-    "The safest way to turn your existing APIs into production-ready AI tools — without rewriting your systems or exposing your infrastructure.",
+    "Connect your APIs to AI with HAPI MCP. Deploy and manage MCP servers with runMCP. Developer infrastructure from La Rebelion Labs.",
   favicon: "img/favicon.ico",
 
   // Future flags, see https://docusaurus.io/docs/api/docusaurus-config#future
@@ -86,7 +86,7 @@ const config: Config = {
           blogSidebarCount: 0,
         },
         theme: {
-          customCss: "./src/css/custom.css",
+          customCss: ["./src/css/custom.css", "./src/css/site-shell.css"],
         },
         sitemap: {
           lastmod: "date",
@@ -112,83 +112,68 @@ const config: Config = {
       disableSwitch: false,
     },
     navbar: {
-      title: "MCP",
-      logo: {
-        alt: "MCP logo",
-        src: "img/logo.svg",
-      },
+      title: "MCP.com.ai",
+      hideOnScroll: false,
       items: [
-        { to: "/", label: "Home", position: "left" },
-        { to: "/archive", label: "Blog", position: "left" },
-        { href: "https://docs.mcp.com.ai", label: "Docs", position: "left" },
         {
           type: "dropdown",
           label: "Products",
           position: "left",
           items: [
-            { href: "https://hapi.mcp.com.ai", label: "HAPI Server" },
-            { href: "https://run.mcp.com.ai", label: "Run MCP" },
+            { href: "https://hapi.mcp.com.ai", label: "HAPI MCP" },
+            { href: "https://run.mcp.com.ai", label: "runMCP" },
             { href: "https://qbot.mcp.com.ai", label: "QBot" },
+            { to: "/#products", label: "Explore the platform" },
           ],
         },
-        { href: "/get-my-mcp", label: "Get My MCP", position: "right" },
-        { href: "/get-the-news", label: "Get The News", position: "right" },
-        { href: "/request-demo", label: "Request Demo", position: "right" },
-        {
-          href: "https://github.com/mcp-com-ai/hapimcp",
-          label: "GitHub",
-          position: "right",
-        },
+        { to: "/services", label: "Services", position: "left" },
+        { to: "/pricing", label: "Pricing", position: "left" },
+        { href: "https://docs.mcp.com.ai", label: "Docs", position: "left" },
+        { to: "/archive", label: "Insights", position: "left", activeBaseRegex: "^/(archive|page|tags)" },
+        { to: "/request-demo", label: "Contact", position: "right" },
+        { href: "https://run.mcp.com.ai", label: "Open runMCP", position: "right", className: "navbar-cta" },
       ],
     },
     footer: {
       style: "dark",
       links: [
         {
-          title: "Agentic MCP",
+          title: "Products",
           items: [
-            { label: "Docs", href: "https://docs.mcp.com.ai" },
-            { label: "HAPI Server", href: "https://hapi.mcp.com.ai/" },
-            { label: "Run MCP", href: "https://run.mcp.com.ai/" },
-            { label: "QBot", href: "https://qbot.mcp.com.ai/" },
-            { label: "Get The News", href: "/get-the-news" },
-            { label: "Request Demo", href: "/request-demo" },
-            { label: "We build your MCP", href: "/get-my-mcp" },
+            { label: "HAPI MCP", href: "https://hapi.mcp.com.ai" },
+            { label: "runMCP", href: "https://run.mcp.com.ai" },
+            { label: "QBot", href: "https://qbot.mcp.com.ai" },
+            { label: "Pricing", to: "/pricing" },
           ],
         },
         {
-          title: "Community",
+          title: "Resources",
           items: [
-            { label: "Blog", to: "/archive" },
-            { label: "Tags", to: "/tags" },
-            {
-              label: "MCP.com.ai GitHub",
-              href: "https://github.com/mcp-com-ai/hapimcp",
-            },
-            {
-              label: "La Rebelion GitHub",
-              href: "https://github.com/la-rebelion",
-            },
-            {
-              label: 'YouTube "La Rebelion"',
-              href: "https://www.youtube.com/@LaRebelion",
-            },
-            {
-              label: "YouTube HAPI MCP",
-              href: "https://www.youtube.com/@hapi-mcp",
-            },
+            { label: "Documentation", href: "https://docs.mcp.com.ai" },
+            { label: "Engineering insights", to: "/archive" },
+            { label: "GitHub", href: "https://github.com/mcp-com-ai/hapimcp" },
+            { label: "Newsletter", to: "/get-the-news" },
           ],
         },
         {
-          title: "More",
+          title: "Company",
           items: [
-            { label: "Privacy", href: "/privacy" },
-            { label: "Terms", href: "/terms" },
+            { label: "La Rebelion Labs", href: "https://rebelion.la" },
+            { label: "Services", to: "/services" },
+            { label: "Build an MCP integration", to: "/get-my-mcp" },
+            { label: "Contact", to: "/request-demo" },
+          ],
+        },
+        {
+          title: "Legal",
+          items: [
+            { label: "Privacy", to: "/privacy" },
+            { label: "Terms", to: "/terms" },
             { label: "Cookie settings", href: "/privacy#cookie-settings" },
           ],
         },
       ],
-      copyright: `Copyright © ${new Date().getFullYear()} MCP.com.ai by <a href="https://rebelion.la">La Rebelion Labs</a>. Built with Docusaurus.`,
+      copyright: `© ${new Date().getFullYear()} MCP.com.ai · Developer infrastructure by <a href="https://rebelion.la">La Rebelion Labs</a>. runMCP is a solution by MCP.com.ai.`,
     },
     prism: {
       theme: prismThemes.github,
@@ -211,7 +196,6 @@ const config: Config = {
       // Optional: whether the insights feature is enabled or not on Docsearch (`false` by default)
       insights: false,
       // Optional: whether you want to use the new Ask AI feature (undefined by default)
-      askAi: "YOUR_ALGOLIA_ASK_AI_ASSISTANT_ID",
       //... other Algolia params
     },
   } satisfies Preset.ThemeConfig,

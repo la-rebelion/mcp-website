@@ -4,6 +4,7 @@
  */
 import React, { useMemo, useState, type ReactNode } from 'react';
 import Link from '@docusaurus/Link';
+import { Search, X } from 'lucide-react';
 import { PageMetadata } from '@docusaurus/theme-common';
 import Layout from '@theme/Layout';
 import type { ArchiveBlogPost, Props } from '@theme/BlogArchivePage';
@@ -232,7 +233,7 @@ export default function BlogArchivePage({ archive }: Props): ReactNode {
               <div className="mcpArchiveFilters">
                 {/* Search */}
                 <div className="mcpArchiveSearch">
-                  <span className="mcpArchiveSearchIcon" aria-hidden="true">🔍</span>
+                  <Search className="mcpArchiveSearchIcon" size={16} aria-hidden="true" />
                   <input
                     type="search"
                     aria-label="Search articles"
@@ -281,7 +282,7 @@ export default function BlogArchivePage({ archive }: Props): ReactNode {
                 ))}
                 {hasFilters && (
                   <button className="mcpArchiveClear" onClick={clearFilters} aria-label="Clear all filters">
-                    ✕ Clear
+                    <X size={13} aria-hidden="true" /> Clear
                   </button>
                 )}
               </div>

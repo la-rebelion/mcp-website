@@ -1,28 +1,28 @@
 import React, { type ReactNode } from 'react';
 import Layout from '@theme/Layout';
 import Head from '@docusaurus/Head';
-import { CheckCircle } from 'lucide-react';
+import { CheckCircle, Zap, Wrench, Bot, Mail } from 'lucide-react';
 import '@site/src/css/forms-pages.css';
 import { useNativeFormSink } from '@site/src/lib/hubspot';
 
 const benefits = [
   {
-    icon: '⚡',
+    icon: <Zap size={22} strokeWidth={1.5} />,
     title: 'Early Access',
     desc: 'Be first to know about new HAPI Stack features, CLI updates, and beta releases.',
   },
   {
-    icon: '🛠️',
+    icon: <Wrench size={22} strokeWidth={1.5} />,
     title: 'Developer Insights',
     desc: 'Deep dives into MCP architecture, OpenAPI patterns, and production best practices.',
   },
   {
-    icon: '🤖',
+    icon: <Bot size={22} strokeWidth={1.5} />,
     title: 'AI Tools Landscape',
     desc: 'Curated roundups on the MCP ecosystem, new clients, and AI tooling trends.',
   },
   {
-    icon: '🎁',
+    icon: <Mail size={22} strokeWidth={1.5} />,
     title: 'Exclusive Offers',
     desc: 'Special pricing, lifetime deals, and beta invites only for subscribers.',
   },
@@ -39,20 +39,21 @@ export default function GetTheNews(): ReactNode {
       title="Get the Newsletter"
       description="Stay updated with the latest HAPI Stack developments, MCP tooling news, and exclusive developer insights. No spam, ever.">
       <Head>
-        <meta property="og:title" content="HAPI MCP Newsletter — Stay Ahead of the AI Tools Revolution" />
+        <meta property="og:title" content="MCP.com.ai engineering updates" />
         <meta
           property="og:description"
-          content="Join thousands of developers building with MCP. Get early access, deep-dive insights, and exclusive offers."
+          content="Get practical engineering articles, product updates, and implementation guides from MCP.com.ai."
         />
       </Head>
+      <main>
 
       {/* Hero */}
       <section className="mcpHero mcpNewsHero">
         <div className="container">
           <span className="mcpSectionBadge">Newsletter</span>
           <h1 className="mcpHeroTitle">
-            Stay Ahead of the<br />
-            <strong>AI Tools Revolution</strong>
+            Engineering updates.<br />
+            <strong>Direct to your inbox.</strong>
           </h1>
           <p className="mcpHeroSubtitle">
             Join developers building production-ready MCP integrations.<br />
@@ -71,7 +72,7 @@ export default function GetTheNews(): ReactNode {
               {submitted ? (
                 <div className="mcpFormThanks">
                   <CheckCircle className="mcpFormThanksIcon" />
-                  <h2>You're in! 🎉</h2>
+                  <h2>Subscription received</h2>
                   <p>
                     Thanks for subscribing. We'll send you the latest HAPI Stack news, insights, and
                     exclusive offers — straight to your inbox.
@@ -152,36 +153,7 @@ export default function GetTheNews(): ReactNode {
         </div>
       </section>
 
-      {/* Social proof */}
-      <section className="mcpSection mcpSection--alt">
-        <div className="container">
-          <div className="mcpSectionHeader">
-            <h2 className="mcpSectionTitle">Trusted by developers worldwide</h2>
-            <p className="mcpSectionSubtitle">
-              A growing community of engineers turning existing APIs into AI-ready MCP servers —
-              without rewrites, without shadow systems.
-            </p>
-          </div>
-          <div className="mcpNewsStats">
-            <div className="mcpNewsStat">
-              <div className="mcpNewsStatNum">2,000+</div>
-              <div className="mcpNewsStatLabel">Subscribers</div>
-            </div>
-            <div className="mcpNewsStat">
-              <div className="mcpNewsStatNum">Weekly</div>
-              <div className="mcpNewsStatLabel">Delivery</div>
-            </div>
-            <div className="mcpNewsStat">
-              <div className="mcpNewsStatNum">0</div>
-              <div className="mcpNewsStatLabel">Spam Emails</div>
-            </div>
-            <div className="mcpNewsStat">
-              <div className="mcpNewsStatNum">1-click</div>
-              <div className="mcpNewsStatLabel">Unsubscribe</div>
-            </div>
-          </div>
-        </div>
-      </section>
+      </main>
       {sink}
     </Layout>
   );

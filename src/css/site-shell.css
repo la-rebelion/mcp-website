@@ -1,0 +1,96 @@
+/* Shared family tokens mirror runMCP's landing page. Fonts are bundled with their license. */
+@font-face {
+  font-family: Geist;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/9b6f5ff45b278c74.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Geist Mono';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/5f3d6ad60f29d6cb.woff2') format('woff2');
+}
+:root {
+  --brand-primary: #0c7087;
+  --brand-primary-600: #095d71;
+  --brand-primary-700: #074e60;
+  --brand-secondary: #c4511a;
+  --brand-secondary-600: #ad4615;
+  --ifm-font-family-base: Geist, Inter, system-ui, -apple-system, sans-serif;
+  --ifm-font-family-monospace: 'Geist Mono', ui-monospace, monospace;
+  --ifm-font-color-base: #0b0d12;
+  --ifm-background-color: #fff;
+  --ifm-background-surface-color: #fff;
+  --ifm-navbar-height: 4.25rem;
+  --ifm-navbar-shadow: none;
+  --ifm-container-width: 1184px;
+  --ifm-container-width-xl: 1184px;
+  --ifm-heading-font-weight: 600;
+  --ifm-color-primary-contrast-foreground: #fff;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+}
+html[data-theme='dark'] {
+  --brand-primary: #55c7dd;
+  --brand-primary-600: #3eb9d0;
+  --brand-primary-700: #23a7c0;
+  --brand-secondary: #ff9b68;
+  --brand-secondary-600: #ff874a;
+  --ifm-font-color-base: #e8eaee;
+  --ifm-background-color: #0f131b;
+  --ifm-background-surface-color: #151b24;
+}
+:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 4px; }
+b, strong, em, i { color: inherit; }
+code { color: var(--ifm-font-color-base); }
+h1, h2, h3 { letter-spacing: -.025em; }
+.navbar.navbar--fixed-top {
+  background: var(--ifm-background-color);
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+  backdrop-filter: none;
+}
+.navbar__inner { max-width: 1240px; margin-inline: auto; }
+.navbar__brand { margin-right: 2rem; }
+.navbar__title { font-size: 1.16rem; font-weight: 700; letter-spacing: -.04em; color: var(--brand-primary); }
+.navbar__link { font-size: .83rem; font-weight: 500; }
+.navbar__link--active { color: var(--brand-primary); }
+.navbar-cta { background: #c4511a; border: 1px solid #c4511a; border-radius: 7px; color: #fff !important; padding: 8px 14px; margin-left: 12px; }
+.navbar-cta:hover { background: #a94315; text-decoration: none; }
+.navbar .DocSearch-Button { border-radius: 6px; }
+.dropdown__menu { border: 1px solid var(--ifm-color-emphasis-200); border-radius: 8px; box-shadow: 0 8px 24px #00000012; }
+.dropdown__link { font-size: .84rem; }
+.button--primary {
+  --ifm-button-background-color: #c4511a;
+  --ifm-button-border-color: #c4511a;
+  animation: none;
+  box-shadow: none;
+  font-weight: 500;
+}
+.button--primary::before { content: none; }
+.button--primary:hover { --ifm-button-background-color: #a94315; --ifm-button-border-color: #a94315; transform: none; box-shadow: none; }
+.mcpBtnSecondary { --ifm-button-background-color: #0c7087; --ifm-button-border-color: #0c7087; }
+.mcpBtnSecondary:hover { transform: none; box-shadow: none; }
+.mcpHero { background: var(--ifm-background-color); border-bottom: 1px solid var(--ifm-color-emphasis-200); }
+.mcpHeroTitle, [data-theme='dark'] .mcpHeroTitle { background: none; color: var(--ifm-font-color-base); -webkit-text-fill-color: currentColor; }
+.mcpHeroTitle strong { color: var(--brand-primary); -webkit-text-fill-color: currentColor; }
+.mcpSectionBadge { background: none; border: 0; padding: 0; border-radius: 0; font-family: var(--ifm-font-family-monospace); font-weight: 500; }
+.mcpCard { box-shadow: none; transition: border-color .15s ease; }
+.mcpCard:hover { transform: none; box-shadow: none; }
+.blog-list-page article { box-shadow: none; }
+.blog-list-page article:hover { transform: none; box-shadow: none; }
+.blog-list-page article h2 a { background: none; color: var(--ifm-font-color-base); }
+.footer--dark { --ifm-footer-background-color: #0b0d12; --ifm-footer-title-color: #f3f4f6; --ifm-footer-link-color: #adb4c0; padding: 52px 0 24px; }
+.footer__title { font-size: .83rem; font-weight: 500; }
+.footer__item { font-size: .8rem; line-height: 2; }
+.footer__copyright { border-top: 1px solid #272c35; padding-top: 24px; margin-top: 32px; text-align: left; font-size: .75rem; color: #adb4c0; }
+.footer__copyright a { color: #e8eaee; }
+@media (max-width: 996px) {
+  .navbar__brand { margin-right: auto; }
+  .navbar-sidebar .navbar-cta { margin: 12px 0; padding: 10px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

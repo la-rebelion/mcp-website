@@ -1,28 +1,28 @@
 import React, { type ReactNode } from 'react';
 import Layout from '@theme/Layout';
 import Head from '@docusaurus/Head';
-import { CheckCircle } from 'lucide-react';
+import { CheckCircle, Target, Clock, Wrench, MessageSquare, ShieldCheck, Lock } from 'lucide-react';
 import '@site/src/css/forms-pages.css';
 import { useNativeFormSink } from '@site/src/lib/hubspot';
 
 const whatToExpect = [
   {
-    icon: '🎯',
+    icon: <Target size={22} strokeWidth={1.5} />,
     title: 'Personalized walkthrough',
     desc: 'A live demo tailored to your API stack and specific use case.',
   },
   {
-    icon: '⚡',
+    icon: <Clock size={22} strokeWidth={1.5} />,
     title: '30-minute session',
     desc: 'Focused on your key questions. No filler slides.',
   },
   {
-    icon: '🛠️',
+    icon: <Wrench size={22} strokeWidth={1.5} />,
     title: 'Technical deep dive',
     desc: 'See HAPI MCP with your own OpenAPI specs — bring them if you have them.',
   },
   {
-    icon: '💬',
+    icon: <MessageSquare size={22} strokeWidth={1.5} />,
     title: 'Open Q&A',
     desc: 'Ask anything: architecture, pricing, deployment, security, compliance.',
   },
@@ -30,17 +30,17 @@ const whatToExpect = [
 
 const guarantees = [
   {
-    icon: '🛡️',
+    icon: <ShieldCheck size={22} strokeWidth={1.5} />,
     title: 'No obligation',
     desc: 'The demo is free. No credit card. No strings attached.',
   },
   {
-    icon: '⚡',
+    icon: <Clock size={22} strokeWidth={1.5} />,
     title: 'We come prepared',
     desc: "We'll research your stack beforehand so the demo is directly relevant to you.",
   },
   {
-    icon: '🔒',
+    icon: <Lock size={22} strokeWidth={1.5} />,
     title: 'Your data is safe',
     desc: 'We never share your contact information. Period.',
   },
@@ -55,14 +55,15 @@ export default function RequestDemo(): ReactNode {
   return (
     <Layout
       title="Request a Demo"
-      description="See HAPI MCP in action. Get a personalized demo of how to turn your APIs into production-ready MCP servers in under 60 seconds.">
+      description="Explore HAPI MCP and runMCP with a walkthrough tailored to your APIs and deployment requirements.">
       <Head>
         <meta property="og:title" content="Request a HAPI MCP Demo" />
         <meta
           property="og:description"
-          content="Get a personalized walkthrough of the HAPI Stack. Watch your API become an AI-ready MCP server in under 60 seconds."
+          content="Get a personalized walkthrough of HAPI MCP and runMCP, from API contracts to deployment management."
         />
       </Head>
+      <main>
 
       {/* Hero */}
       <section className="mcpHero mcpDemoHero">
@@ -74,7 +75,7 @@ export default function RequestDemo(): ReactNode {
           </h1>
           <p className="mcpHeroSubtitle">
             A personalized walkthrough of the HAPI Stack.<br />
-            Watch your API become an <strong>AI-ready MCP server in under 60 seconds</strong>.
+            Explore the path from <strong>API contract to running MCP tools</strong>.
           </p>
         </div>
       </section>
@@ -210,11 +211,10 @@ export default function RequestDemo(): ReactNode {
               </div>
 
               <div className="mcpDemoTrustBlock">
-                <h4>Trusted by engineering teams</h4>
+                <h4>Built around your requirements</h4>
                 <p>
-                  Teams using HAPI MCP report going from API to AI-ready tools in{' '}
-                  <strong>under 60 seconds</strong>. No rewrites. No shadow systems.
-                  No duplicate logic.
+                  Bring your API specification and deployment questions. We’ll walk through
+                  tool exposure, authentication, and the role of runMCP in managing your servers.
                 </p>
               </div>
             </div>
@@ -227,9 +227,9 @@ export default function RequestDemo(): ReactNode {
       <section className="mcpSection mcpSection--alt">
         <div className="container">
           <div className="mcpSectionHeader">
-            <h2 className="mcpSectionTitle">Zero-risk guarantee</h2>
+            <h2 className="mcpSectionTitle">Before we meet</h2>
             <p className="mcpSectionSubtitle">
-              We want you to feel great about booking a demo. Here's our promise:
+              A focused conversation about your integration and deployment requirements.
             </p>
           </div>
           <div className="mcpDemoGuarantees">
@@ -243,6 +243,7 @@ export default function RequestDemo(): ReactNode {
           </div>
         </div>
       </section>
+      </main>
       {sink}
     </Layout>
   );

@@ -2,7 +2,7 @@ import React, { type ReactNode } from 'react';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
 import Head from '@docusaurus/Head';
-import { CheckCircle } from 'lucide-react';
+import { CheckCircle, Terminal, Building2, Wrench, Sprout, CircleHelp, Globe, Lock, Cloud, Shuffle, Bot, Brain, Settings, Sparkles } from 'lucide-react';
 import '@site/src/css/forms-pages.css';
 import { useNativeFormSink } from '@site/src/lib/hubspot';
 
@@ -59,6 +59,7 @@ export default function GetMyMcp(): ReactNode {
           content="Have an API? We turn it into a production-ready MCP server. No code. No rewrites. Works with ChatGPT, Claude, and any MCP client."
         />
       </Head>
+      <main>
 
       {/* ── Hero ── */}
       <section className="mcpHero mcpGetMcpHero">
@@ -100,7 +101,7 @@ export default function GetMyMcp(): ReactNode {
           </div>
           <div className="mcpAudienceGrid">
             <div className="mcpAudienceCard mcpAudienceCard--dev">
-              <span className="mcpAudienceEmoji">🧑‍💻</span>
+              <span className="mcpAudienceIcon"><Terminal size={22} strokeWidth={1.5} aria-hidden="true" /></span>
               <h3>I'm a Developer</h3>
               <p>
                 I have APIs, OpenAPI specs, maybe a staging environment. I know what MCP is —
@@ -110,7 +111,7 @@ export default function GetMyMcp(): ReactNode {
               <span className="mcpAudienceTag">Ship faster</span>
             </div>
             <div className="mcpAudienceCard mcpAudienceCard--biz">
-              <span className="mcpAudienceEmoji">🏢</span>
+              <span className="mcpAudienceIcon"><Building2 size={22} strokeWidth={1.5} aria-hidden="true" /></span>
               <h3>I'm a Business Owner</h3>
               <p>
                 I have a product or service. I want AI assistants to be able to use it,
@@ -155,13 +156,13 @@ export default function GetMyMcp(): ReactNode {
           </div>
           <div className="mcpVsGrid">
             <div className="mcpVsCard mcpVsCard--diy">
-              <h4>🔧 Build it yourself</h4>
+              <h4>Build it yourself</h4>
               <ul className="mcpVsList">
                 {diyCons.map((c, i) => <li key={i}>{c}</li>)}
               </ul>
             </div>
             <div className="mcpVsCard mcpVsCard--hapi">
-              <h4>⚡ HAPI MCP — Done For You</h4>
+              <h4>HAPI MCP — Done For You</h4>
               <ul className="mcpVsList">
                 {hapiPros.map((p, i) => <li key={i}>{p}</li>)}
               </ul>
@@ -186,7 +187,7 @@ export default function GetMyMcp(): ReactNode {
             {submitted ? (
               <div className="mcpFormThanks">
                 <CheckCircle className="mcpFormThanksIcon" />
-                <h2>We've got your request! 🚀</h2>
+                <h2>We've got your request!</h2>
                 <p>
                   Someone from our team will reach out within <strong>1 business day</strong> with
                   a clear roadmap and effort estimate.
@@ -264,7 +265,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="radio" name="api_status" value="production" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">✅</span>
+                        <span className="mcpRadioCardIcon"><CheckCircle size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">Yes — deployed and documented</span>
                           <span className="mcpRadioCardSub">OpenAPI spec preferred, but not required</span>
@@ -274,7 +275,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="radio" name="api_status" value="wip" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">🔧</span>
+                        <span className="mcpRadioCardIcon"><Wrench size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">Yes — but it's a work in progress</span>
                           <span className="mcpRadioCardSub">We can work with that</span>
@@ -284,7 +285,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="radio" name="api_status" value="planned" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">🌱</span>
+                        <span className="mcpRadioCardIcon"><Sprout size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">Not yet — still building or planning</span>
                           <span className="mcpRadioCardSub">We can advise from the start</span>
@@ -294,7 +295,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="radio" name="api_status" value="unknown" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">🤷</span>
+                        <span className="mcpRadioCardIcon"><CircleHelp size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">Honestly, not sure what an API is</span>
                           <span className="mcpRadioCardSub">That's fine — we speak human too</span>
@@ -311,7 +312,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="radio" name="api_public" value="public" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">🌐</span>
+                        <span className="mcpRadioCardIcon"><Globe size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">Yes — publicly available</span>
                         </span>
@@ -320,7 +321,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="radio" name="api_public" value="private" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">🔒</span>
+                        <span className="mcpRadioCardIcon"><Lock size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">No — internal / private network</span>
                         </span>
@@ -329,7 +330,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="radio" name="api_public" value="na" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">🤔</span>
+                        <span className="mcpRadioCardIcon"><CircleHelp size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">Not applicable / not sure yet</span>
                         </span>
@@ -348,7 +349,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="radio" name="api_auth" value="yes" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">🔐</span>
+                        <span className="mcpRadioCardIcon"><Lock size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">Yes — it's locked down</span>
                           <span className="mcpRadioCardSub">API keys, OAuth, JWT, or similar</span>
@@ -358,7 +359,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="radio" name="api_auth" value="open" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">🌐</span>
+                        <span className="mcpRadioCardIcon"><Globe size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">No — open for now</span>
                           <span className="mcpRadioCardSub">Or not applicable</span>
@@ -368,7 +369,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="radio" name="api_auth" value="unknown" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">🤷</span>
+                        <span className="mcpRadioCardIcon"><CircleHelp size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">Not sure</span>
                           <span className="mcpRadioCardSub">Help me decide</span>
@@ -385,7 +386,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="radio" name="deployment" value="cloud" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">☁️</span>
+                        <span className="mcpRadioCardIcon"><Cloud size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">Cloud</span>
                           <span className="mcpRadioCardSub">AWS, GCP, Azure, Cloudflare…</span>
@@ -395,7 +396,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="radio" name="deployment" value="onprem" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">🏢</span>
+                        <span className="mcpRadioCardIcon"><Building2 size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">On-premises</span>
                           <span className="mcpRadioCardSub">Private infrastructure or air-gap</span>
@@ -405,7 +406,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="radio" name="deployment" value="hybrid" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">🔀</span>
+                        <span className="mcpRadioCardIcon"><Shuffle size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">Hybrid</span>
                           <span className="mcpRadioCardSub">Mix of cloud and on-prem</span>
@@ -415,7 +416,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="radio" name="deployment" value="unknown" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">🤷</span>
+                        <span className="mcpRadioCardIcon"><CircleHelp size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">Not sure yet</span>
                           <span className="mcpRadioCardSub">Help me decide</span>
@@ -435,7 +436,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="checkbox" name="ai_target" value="chatgpt" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">🤖</span>
+                        <span className="mcpRadioCardIcon"><Bot size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">ChatGPT / OpenAI</span>
                         </span>
@@ -444,7 +445,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="checkbox" name="ai_target" value="claude" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">🧠</span>
+                        <span className="mcpRadioCardIcon"><Brain size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">Claude (Anthropic)</span>
                         </span>
@@ -453,7 +454,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="checkbox" name="ai_target" value="custom" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">⚙️</span>
+                        <span className="mcpRadioCardIcon"><Settings size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">Custom / internal agent</span>
                         </span>
@@ -462,7 +463,7 @@ export default function GetMyMcp(): ReactNode {
                     <label className="mcpRadioCard">
                       <input type="checkbox" name="ai_target" value="all" />
                       <span className="mcpRadioCardContent">
-                        <span className="mcpRadioCardEmoji">✨</span>
+                        <span className="mcpRadioCardIcon"><Sparkles size={22} strokeWidth={1.5} aria-hidden="true" /></span>
                         <span className="mcpRadioCardText">
                           <span className="mcpRadioCardLabel">All of them / not sure</span>
                         </span>
@@ -484,10 +485,10 @@ export default function GetMyMcp(): ReactNode {
                     defaultValue=""
                   >
                     <option value="" disabled>Select a timeline…</option>
-                    <option value="asap">🚀 ASAP — I needed this yesterday</option>
-                    <option value="1-3m">📅 Within 1–3 months</option>
-                    <option value="3-6m">🔭 3–6 months, planning ahead</option>
-                    <option value="exploring">🧐 Just exploring for now</option>
+                    <option value="asap">As soon as possible</option>
+                    <option value="1-3m">Within 1–3 months</option>
+                    <option value="3-6m">3–6 months, planning ahead</option>
+                    <option value="exploring">Just exploring for now</option>
                   </select>
                 </div>
 
@@ -572,6 +573,7 @@ export default function GetMyMcp(): ReactNode {
           </Link>
         </div>
       </section>
+      </main>
       {sink}
     </Layout>
   );
